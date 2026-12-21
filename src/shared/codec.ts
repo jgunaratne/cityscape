@@ -188,7 +188,7 @@ export function decodeCity(
     decodeLayerRle(
       data.viaduct,
       city.viaduct,
-      (v: number) => v === 0 || v === 18 || v === 46,
+      (v: number) => v === 0 || v === 18 || v === 46 || v === 62,
       'viaduct',
     );
   if (data.v === 3 && data.fast !== undefined)

@@ -167,17 +167,48 @@ function makeOrca(
   };
 }
 
-function isClearWater(city: City, x: number, z: number): boolean {
+function buildSeaMask(city: City): Uint8Array {
+  const mask = new Uint8Array(N * N);
+  const terrain = terrainOf(city);
+  const q = new Int32Array(N * N);
+  let head = 0;
+  let tail = 0;
+  const push = (x: number, z: number): void => {
+    const i = z * N + x;
+    if (mask[i] || !terrain.water(x, z)) return;
+    mask[i] = 1;
+    q[tail++] = i;
+  };
+  for (let k = 0; k < N; k++) {
+    push(k, 0);
+    push(k, N - 1);
+    push(0, k);
+    push(N - 1, k);
+  }
+  while (head < tail) {
+    const cur = q[head++];
+    const x = cur % N;
+    const z = (cur / N) | 0;
+    if (x > 0) push(x - 1, z);
+    if (x + 1 < N) push(x + 1, z);
+    if (z > 0) push(x, z - 1);
+    if (z + 1 < N) push(x, z + 1);
+  }
+  return mask;
+}
+
+function isClearSea(city: City, sea: Uint8Array, x: number, z: number): boolean {
   const tx = Math.round(x);
   const tz = Math.round(z);
   if (tx < 1 || tx >= N - 1 || tz < 1 || tz >= N - 1) return false;
-  if (!terrainOf(city).water(tx, tz)) return false;
   const i = tz * N + tx;
+  if (!sea[i] || !terrainOf(city).water(tx, tz)) return false;
   return city.type[i] === 0 && city.over[i] === 0 && city.viaduct[i] === 0;
 }
 
 function loopFits(
   city: City,
+  sea: Uint8Array,
   cx: number,
   cz: number,
   rx: number,
@@ -193,12 +224,13 @@ function loopFits(
     const lz = Math.sin(a) * rz;
     const wx = cx + lx * cosT - lz * sinT;
     const wz = cz + lx * sinT + lz * cosT;
-    if (bankFn(wx, wz) > -1.05 || !isClearWater(city, wx, wz)) return false;
+    // Stay strictly in deep, open sea (never small lakes or narrow rivers).
+    if (bankFn(wx, wz) > -2.3 || !isClearSea(city, sea, wx, wz)) return false;
   }
   return true;
 }
 
-function findOrcaPods(city: City): OrcaPod[] {
+function findOrcaPods(city: City, sea: Uint8Array): OrcaPod[] {
   const bankFn = terrainOf(city).bank;
   const cx0 = Array.isArray(city.center) && Number.isFinite(city.center[0]) ? city.center[0] : MID;
   const cz0 = Array.isArray(city.center) && Number.isFinite(city.center[1]) ? city.center[1] : MID;
@@ -206,11 +238,12 @@ function findOrcaPods(city: City): OrcaPod[] {
   const candidates: { x: number; z: number; score: number }[] = [];
   for (let z = 8; z <= N - 9; z += 4) {
     for (let x = 8; x <= N - 9; x += 4) {
+      if (!sea[z * N + x]) continue;
       const b = bankFn(x, z);
-      if (b < -1.35) {
+      if (b < -2.6) {
         const dist = Math.hypot(x - cx0, z - cz0);
-        // Prefer deep water that is still reasonably close to town so players spot them.
-        candidates.push({ x, z, score: Math.min(4.5, -b) * 1.4 - dist * 0.055 });
+        // Prefer wide open sea reasonably close to the coast.
+        candidates.push({ x, z, score: Math.min(6.0, -b) * 1.4 - dist * 0.045 });
       }
     }
   }
@@ -220,8 +253,7 @@ function findOrcaPods(city: City): OrcaPod[] {
   const sizes: readonly [number, number][] = [
     [6.2, 3.4],
     [4.8, 2.2],
-    [3.8, 1.35],
-    [2.6, 1.05],
+    [3.8, 1.5],
   ];
   for (const cand of candidates) {
     if (pods.length >= MAX_PODS) break;
@@ -233,7 +265,7 @@ function findOrcaPods(city: City): OrcaPod[] {
         const theta = (a * Math.PI) / 4;
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
-        if (loopFits(city, cand.x, cand.z, rx, rz, cosT, sinT)) {
+        if (loopFits(city, sea, cand.x, cand.z, rx, rz, cosT, sinT)) {
           const idx = pods.length;
           pods.push({
             cx: cand.x,
@@ -259,6 +291,7 @@ function findOrcaPods(city: City): OrcaPod[] {
 export class OrcaPods {
   rigs: OrcaRig[] = [];
   pods: OrcaPod[] = [];
+  private seaMask: Uint8Array | null = null;
   private lastCity: City | null = null;
   private lastTerrain: unknown = null;
   private lastRev = -1;
@@ -287,10 +320,13 @@ export class OrcaPods {
     if (city === this.lastCity && terrainKey === this.lastTerrain && city.revision === this.lastRev) {
       return;
     }
+    if (terrainKey !== this.lastTerrain || !this.seaMask) {
+      this.seaMask = buildSeaMask(city);
+    }
     this.lastCity = city;
     this.lastTerrain = terrainKey;
     this.lastRev = city.revision;
-    this.pods = findOrcaPods(city);
+    this.pods = findOrcaPods(city, this.seaMask);
   }
 
   update(t: number, city: City | null): void {
@@ -319,7 +355,7 @@ export class OrcaPods {
         const wx = pod.cx + lx * pod.cosT - lz * pod.sinT + nx * rig.latOffset;
         const wz = pod.cz + lx * pod.sinT + lz * pod.cosT + nz * rig.latOffset;
 
-        if (!isClearWater(city, wx, wz)) {
+        if (!this.seaMask || !isClearSea(city, this.seaMask, wx, wz)) {
           rig.group.visible = rig.ripple.visible = rig.spout.visible = false;
           continue;
         }

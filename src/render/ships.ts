@@ -141,18 +141,50 @@ function makeContainerShip(seed: number): ShipRig {
   return { group, bridgeWinMat, wake, masthead };
 }
 
-function isClearSea(city: City, x: number, z: number): boolean {
+function buildSeaMask(city: City): Uint8Array {
+  const mask = new Uint8Array(N * N);
+  const terrain = terrainOf(city);
+  const q = new Int32Array(N * N);
+  let head = 0;
+  let tail = 0;
+  const push = (x: number, z: number): void => {
+    const i = z * N + x;
+    if (mask[i] || !terrain.water(x, z)) return;
+    mask[i] = 1;
+    q[tail++] = i;
+  };
+  for (let k = 0; k < N; k++) {
+    push(k, 0);
+    push(k, N - 1);
+    push(0, k);
+    push(N - 1, k);
+  }
+  while (head < tail) {
+    const cur = q[head++];
+    const x = cur % N;
+    const z = (cur / N) | 0;
+    if (x > 0) push(x - 1, z);
+    if (x + 1 < N) push(x + 1, z);
+    if (z > 0) push(x, z - 1);
+    if (z + 1 < N) push(x, z + 1);
+  }
+  return mask;
+}
+
+function isClearSea(city: City, sea: Uint8Array, x: number, z: number): boolean {
   const tx = Math.round(x);
   const tz = Math.round(z);
   if (tx < 2 || tx >= N - 2 || tz < 2 || tz >= N - 2) return false;
-  const terrain = terrainOf(city);
-  if (!terrain.water(tx, tz) || terrain.bank(x, z) > -1.25) return false;
   const i = tz * N + tx;
+  const terrain = terrainOf(city);
+  // Strictly open sea connected to the map boundary (never small lakes or narrow rivers).
+  if (!sea[i] || !terrain.water(tx, tz) || terrain.bank(x, z) > -2.5) return false;
   return city.type[i] === 0 && city.over[i] === 0 && city.viaduct[i] === 0;
 }
 
 function laneFits(
   city: City,
+  sea: Uint8Array,
   cx: number,
   cz: number,
   rx: number,
@@ -164,20 +196,21 @@ function laneFits(
     const a = (k / 20) * Math.PI * 2;
     const lx = Math.cos(a) * rx;
     const lz = Math.sin(a) * rz;
-    if (!isClearSea(city, cx + lx * cosT - lz * sinT, cz + lx * sinT + lz * cosT)) return false;
+    if (!isClearSea(city, sea, cx + lx * cosT - lz * sinT, cz + lx * sinT + lz * cosT)) return false;
   }
   return true;
 }
 
-function findShippingLanes(city: City, wanted: number): ShippingLane[] {
+function findShippingLanes(city: City, sea: Uint8Array, wanted: number): ShippingLane[] {
   const bankFn = terrainOf(city).bank;
   const cx0 = Array.isArray(city.center) && Number.isFinite(city.center[0]) ? city.center[0] : MID;
   const cz0 = Array.isArray(city.center) && Number.isFinite(city.center[1]) ? city.center[1] : MID;
   const cands: { x: number; z: number; score: number }[] = [];
   for (let z = 10; z <= N - 11; z += 6) {
     for (let x = 10; x <= N - 11; x += 6) {
+      if (!sea[z * N + x]) continue;
       const b = bankFn(x, z);
-      if (b < -2.0) {
+      if (b < -2.8) {
         const dist = Math.hypot(x - cx0, z - cz0);
         cands.push({ x, z, score: Math.min(8, -b) * 2.0 - dist * 0.03 });
       }
@@ -190,7 +223,6 @@ function findShippingLanes(city: City, wanted: number): ShippingLane[] {
     [11, 5.5],
     [8, 4.0],
     [5.5, 2.4],
-    [3.8, 1.4],
   ];
   for (const c of cands) {
     if (lanes.length >= wanted) break;
@@ -201,7 +233,7 @@ function findShippingLanes(city: City, wanted: number): ShippingLane[] {
         const theta = (a * Math.PI) / 4;
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
-        if (laneFits(city, c.x, c.z, rx, rz, cosT, sinT)) {
+        if (laneFits(city, sea, c.x, c.z, rx, rz, cosT, sinT)) {
           const idx = lanes.length;
           lanes.push({
             cx: c.x,
@@ -227,7 +259,9 @@ function findShippingLanes(city: City, wanted: number): ShippingLane[] {
 export class ContainerShips {
   rigs: ShipRig[] = [];
   lanes: ShippingLane[] = [];
+  private seaMask: Uint8Array | null = null;
   private lastCity: City | null = null;
+  private lastTerrain: unknown = null;
   private lastRev = -1;
 
   constructor(scene: T.Object3D) {
@@ -245,15 +279,21 @@ export class ContainerShips {
       this.lastRev = -1;
       return;
     }
-    if (city === this.lastCity && city.revision === this.lastRev) return;
+    const terrainKey = city.terrain ?? city.terrainId;
+    if (city === this.lastCity && terrainKey === this.lastTerrain && city.revision === this.lastRev)
+      return;
+    if (terrainKey !== this.lastTerrain || !this.seaMask) {
+      this.seaMask = buildSeaMask(city);
+    }
     this.lastCity = city;
+    this.lastTerrain = terrainKey;
     this.lastRev = city.revision;
     const ports = city.stats?.seaports ?? 0;
     if (ports <= 0) {
       this.lanes = [];
       return;
     }
-    this.lanes = findShippingLanes(city, Math.min(MAX_SHIPS, ports * 2));
+    this.lanes = findShippingLanes(city, this.seaMask, Math.min(MAX_SHIPS, ports * 2));
   }
 
   update(t: number, nightAmt: number, city: City | null): void {
@@ -269,7 +309,7 @@ export class ContainerShips {
       const lz = Math.sin(a) * lane.rz;
       const wx = lane.cx + lx * lane.cosT - lz * lane.sinT;
       const wz = lane.cz + lx * lane.sinT + lz * lane.cosT;
-      if (!isClearSea(city, wx, wz)) {
+      if (!this.seaMask || !isClearSea(city, this.seaMask, wx, wz)) {
         rig.group.visible = false;
         continue;
       }

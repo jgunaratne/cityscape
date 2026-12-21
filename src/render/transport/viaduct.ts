@@ -44,7 +44,11 @@ const WARM_LIGHT = 0xfff0b8;
 const AXIS_X = new T.Vector3(1, 0, 0);
 const AXIS_Z = new T.Vector3(0, 0, 1);
 
-const isViaduct = (v: number): boolean => v === 46 || v === 18;
+const isViaduct = (v: number): boolean => v === 46 || v === 18 || v === 62;
+const MAGLEV_BEAM = 0xe6edf2;
+const MAGLEV_EDGE = 0xcad6e0;
+const MAGLEV_STATOR = 0x3b4d61;
+const MAGLEV_GLOW = 0x00e5ff;
 
 function addLocal(
   b: RecipeBuilder,
@@ -586,10 +590,31 @@ function drawCurvedElbow(
   sz: number,
   surf: SurfaceBelow,
   lod: number,
+  maglev = false,
 ): void {
-  const segs = lod === 0 ? 10 : lod === 1 ? 6 : 4;
+  const segs = maglev ? (lod === 0 ? 14 : lod === 1 ? 8 : 5) : lod === 0 ? 10 : lod === 1 ? 6 : 4;
   const ySurf = SURFACE_RAIL_TOP + VIADUCT_HEIGHT;
   const rings = lod < 2 ? 3 : 2;
+
+  if (maglev) {
+    // Smooth curved elevated Maglev guideway with glowing cyan induction strips.
+    emitArcStrip(b, x, z, sx, sz, segs, 'box', ySurf - 0.14, 0.14, 0, 0.72, MAGLEV_BEAM, rings);
+    emitArcStrip(b, x, z, sx, sz, segs, 'box', ySurf - 0.055, 0.036, 0, 0.2, MAGLEV_STATOR, 1);
+    emitArcStrip(b, x, z, sx, sz, segs, 'light', ySurf - 0.032, 0.016, 0, 0.085, MAGLEV_GLOW, 1);
+    for (const side of [-1, 1]) {
+      emitArcStrip(b, x, z, sx, sz, segs, 'box', ySurf - 0.045, 0.085, side * 0.34, 0.06, MAGLEV_EDGE, 1);
+      if (lod < 2) {
+        emitArcStrip(b, x, z, sx, sz, segs, 'light', ySurf - 0.025, 0.018, side * 0.305, 0.024, MAGLEV_GLOW, 1);
+      }
+    }
+    const { px, pz } = arcPoint(x, z, sx, sz, 0.5, Math.PI * 0.25);
+    const pierTop = ySurf - 0.21;
+    const pierBot = surf.baseY - (surf.onWater ? 0.35 : 0.05);
+    const pierH = Math.max(0.1, pierTop - pierBot);
+    b.add('cylinder', px, pierBot + pierH * 0.5, pz, 0.22, pierH, 0.22, CONCRETE_PIER);
+    b.add('cylinder', px, pierTop - 0.04, pz, 0.36, 0.08, 0.36, MAGLEV_EDGE);
+    return;
+  }
 
   emitArcStrip(b, x, z, sx, sz, segs, 'box', ySurf - 0.122, 0.072, 0, 0.78, CONCRETE_DECK, rings);
 
@@ -1320,19 +1345,39 @@ export function drawViaduct(
     return;
   }
 
+  const isMaglev = v === 62;
   const deg = (connE ? 1 : 0) + (connW ? 1 : 0) + (connS ? 1 : 0) + (connN ? 1 : 0);
   if (deg === 2 && connE !== connW && connS !== connN) {
-    drawCurvedElbow(b, x, z, connE ? 1 : -1, connS ? 1 : -1, surf, lod);
+    drawCurvedElbow(b, x, z, connE ? 1 : -1, connS ? 1 : -1, surf, lod, isMaglev);
     return;
   }
 
   if (deg >= 3) {
     drawJunctionViaduct(b, x, z, connE, connW, connS, connN, surf, lod);
+    if (isMaglev && lod < 2) {
+      const ySurf = SURFACE_RAIL_TOP + VIADUCT_HEIGHT;
+      if (connE || connW) b.add('light', x, ySurf + 0.015, z, 0.96, 0.016, 0.085, MAGLEV_GLOW);
+      if (connN || connS) b.add('light', x, ySurf + 0.015, z, 0.085, 0.016, 0.96, MAGLEV_GLOW);
+    }
     return;
   }
 
   const along = connE || connW || !(connN || connS);
   const ySurf = SURFACE_RAIL_TOP + VIADUCT_HEIGHT;
+  if (isMaglev) {
+    // Sleek elevated Maglev concrete monorail/U-guideway with glowing cyan induction strips.
+    addLocal(b, x, z, along, 'box', 0, ySurf - 0.14, 0, 1.0, 0.14, 0.72, MAGLEV_BEAM);
+    addLocal(b, x, z, along, 'box', 0, ySurf - 0.055, 0, 1.0, 0.036, 0.2, MAGLEV_STATOR);
+    addLocal(b, x, z, along, 'light', 0, ySurf - 0.032, 0, 0.98, 0.016, 0.085, MAGLEV_GLOW);
+    for (const side of [-1, 1]) {
+      addLocal(b, x, z, along, 'box', 0, ySurf - 0.045, side * 0.34, 1.0, 0.085, 0.06, MAGLEV_EDGE);
+      if (lod < 2) {
+        addLocal(b, x, z, along, 'light', 0, ySurf - 0.025, side * 0.305, 0.96, 0.018, 0.024, MAGLEV_GLOW);
+      }
+    }
+    emitStraightPiers(b, city, x, z, i, along, surf, ySurf - 0.21, lod);
+    return;
+  }
   emitTrackDeck(b, x, z, along, -0.5, 0.5, VIADUCT_HEIGHT, lod);
 
   if (deg === 1 && lod < 2) {

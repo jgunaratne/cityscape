@@ -627,7 +627,7 @@ export function makeChunk(
       b.lift = ground;
       if (city.viaduct[i]) {
         drawViaduct(b, city, x, z, i, lod);
-        if (!lod) b.trains.push([x, z, 46]);
+        if (!lod) b.trains.push([x, z, city.viaduct[i] === 62 ? 62 : 46]);
       }
       if (city.over[i]) {
         if (!drawJunction(b, city, x, z, i, true, lod) && !freewayRamp(b, city, x, z, i, lod))

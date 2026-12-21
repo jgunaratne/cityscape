@@ -160,7 +160,12 @@ export function trainLines(
     path.tunnel = Uint8Array.from(nodes, (v) => Number(v >= grid && v < 2 * grid));
     path.skyRail = Uint8Array.from(nodes, (v) => Number(v >= 2 * grid));
     path.express = nodes.filter((v) => v < grid && city.fast?.[v]).length / nodes.length;
-    path.maglev = nodes.filter((v) => v < grid && city.fast?.[v] === 2).length / nodes.length;
+    path.maglev =
+      nodes.filter(
+        (v) =>
+          (v >= 2 * grid && city.viaduct?.[v % grid] === 62) ||
+          (v < grid && city.fast?.[v] === 2),
+      ).length / nodes.length;
     const stopDistances: number[] = [];
     for (let k = 0; k < nodes.length; k++) {
       if (!station(nodes[k])) continue;

@@ -783,7 +783,7 @@ function drawTrain(
     const y =
       groundY +
       baseY +
-      (isMaglev && !skyRail ? 0.055 : 0) +
+      (isMaglev ? 0.045 : 0) +
       (skyRail ? viaductHeight(city, cx, cz, tileIndex) : 0);
     if (skyRail && city.railRamps[tileIndex]) {
       const before = viaductHeight(city, cx - 0.02 * c, cz + 0.02 * s, tileIndex);
@@ -1318,7 +1318,7 @@ export class Motion {
       .filter((r) => r.high > r.low);
     const seeds = (key: 'trains' | 'metro'): number[] =>
       list.flatMap((chunk) =>
-        chunk[key].map(([x, z, kind]) => z * N + x + (kind === 46 ? 2 * N * N : 0)),
+        chunk[key].map(([x, z, kind]) => z * N + x + (kind === 46 || kind === 62 ? 2 * N * N : 0)),
       );
     const origins = seeds('trains');
     for (const j of seeds('metro')) origins.push(city.portals[j] ? j : j + N * N);

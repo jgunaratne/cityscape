@@ -681,6 +681,7 @@ export class City {
 
         if (this.viaduct[idx]) {
           elevatedRails++;
+          if (this.viaduct[idx] === TILE.MAGLEV) fastTrack++;
           rawBaseExpenses += UPKEEP[this.viaduct[idx]];
           if (this.terrain.water(x, z)) bridges++;
           if (this.viaduct[idx] === 18) trainStations++;
@@ -1591,8 +1592,8 @@ export class City {
       return { cost: 0, tiles: [], dirs: [], error: 'Invalid bridge style' };
     }
     const spec = TOOLS[tool];
-    const railTier = tool === TILE.MAGLEV ? 2 : tool === TILE.HIGH_SPEED ? 1 : 0;
-    const railBridgeCost = railTier === 2 ? 260 : railTier === 1 ? 170 : RAIL_BRIDGE_COST;
+    const railTier = tool === TILE.HIGH_SPEED ? 1 : 0;
+    const railBridgeCost = railTier === 1 ? 170 : RAIL_BRIDGE_COST;
     if (railTier > 0) tool = TILE.RAIL;
     if (this.peak < spec.unlock) {
       return {
@@ -1720,9 +1721,11 @@ export class City {
         }
       } else if (isRugged) {
         sawRugged = true;
-      } else if (tool === TILE.ELEVATED_RAIL) {
+      } else if (tool === TILE.ELEVATED_RAIL || tool === TILE.MAGLEV) {
+        const isMaglev = tool === TILE.MAGLEV;
+        const canUpgradeToMaglev = isMaglev && this.viaduct[idx] === TILE.ELEVATED_RAIL;
         if (
-          !this.viaduct[idx] &&
+          (!this.viaduct[idx] || canUpgradeToMaglev) &&
           !this.over[idx] &&
           !this.crossing[idx] &&
           !this.site[idx] &&
@@ -1730,9 +1733,9 @@ export class City {
         ) {
           tiles.push(idx);
           dirs.push(0);
-          cost += spec.cost;
+          cost += isMaglev && isWater ? 260 : spec.cost;
         } else if (
-          this.viaduct[idx] === TILE.ELEVATED_RAIL &&
+          this.viaduct[idx] === tool &&
           isWater &&
           bridgeStyle > 0 &&
           this.upperBridgeStyle[idx] !== bridgeStyle
@@ -1743,7 +1746,7 @@ export class City {
         } else sawOccupied = true;
       } else if (this.viaduct[idx] && tool === TILE.TRAIN_STATION) {
         if (isWater) sawWater = true;
-        else if (this.viaduct[idx] === 46 && !this.railRamps[idx]) {
+        else if ((this.viaduct[idx] === 46 || this.viaduct[idx] === 62) && !this.railRamps[idx]) {
           tiles.push(idx);
           dirs.push(0);
           cost += spec.cost;
@@ -2068,7 +2071,7 @@ export class City {
       return { cost: res.cost, tiles: res.tiles, error: res.error };
     }
 
-    const railTier = tool === TILE.MAGLEV ? 2 : tool === TILE.HIGH_SPEED ? 1 : 0;
+    const railTier = tool === TILE.HIGH_SPEED ? 1 : 0;
     const bridgeTool = isBridgeTool(tool);
     if (railTier > 0) tool = TILE.RAIL;
     const cleared = new Set(res.cleared || []);
@@ -2099,12 +2102,12 @@ export class City {
         this.bridgeStyle[idx] = bridgeStyle;
         continue;
       }
-      if (tool === TILE.ELEVATED_RAIL) {
+      if (tool === TILE.ELEVATED_RAIL || tool === TILE.MAGLEV) {
         if (isZone(this.type[idx]) && !this.level[idx]) {
           this.type[idx] = 0;
           this.buildMonths[idx] = 0;
         }
-        this.viaduct[idx] = 46;
+        this.viaduct[idx] = tool;
         if (isWater && bridgeStyle > 0) this.upperBridgeStyle[idx] = bridgeStyle;
         continue;
       }

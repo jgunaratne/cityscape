@@ -1025,19 +1025,27 @@ test('New special buildings, monuments, solar plant, maglev rail, border roads, 
     city.undo();
   }
 
-  // 2. Maglev rail (fast === 2) upgrades ordinary & HSR without downgrading
+  // 2. Elevated Maglev rail (viaduct === 62) goes over roads & rail, upgrades elevated rail, and curves smoothly
   const r0 = idxAt(patch.x, patch.z + 6);
   const r1 = r0 + 1;
-  assert.equal(city.build(TILE.RAIL, [r0, r1]).error, '');
-  assert.equal(city.fast[r0], 0);
-  assert.equal(city.build(TILE.HIGH_SPEED, [r0, r1]).error, '');
-  assert.equal(city.fast[r0], 1);
-  assert.equal(city.build(TILE.MAGLEV, [r0, r1]).error, '');
-  assert.equal(city.fast[r0], 2);
-  // Attempting to lay ordinary rail or HSR on Maglev cannot downgrade it
-  assert.ok(city.build(TILE.HIGH_SPEED, [r0]).error);
-  assert.equal(city.fast[r0], 2);
-  assert.equal(City.load(city.save()).fast[r0], 2);
+  const r2 = r1 + N;
+  assert.equal(city.build(TILE.ROAD, [r0]).error, '');
+  assert.equal(city.build(TILE.RAIL, [r1]).error, '');
+  assert.equal(city.build(TILE.ELEVATED_RAIL, [r0]).error, '');
+  assert.equal(city.viaduct[r0], TILE.ELEVATED_RAIL);
+  assert.equal(city.build(TILE.MAGLEV, [r0, r1, r2]).error, '');
+  assert.equal(city.viaduct[r0], TILE.MAGLEV);
+  assert.equal(city.viaduct[r1], TILE.MAGLEV);
+  assert.equal(city.viaduct[r2], TILE.MAGLEV);
+  // Underlying road and surface rail stay intact beneath elevated Maglev
+  assert.equal(city.type[r0], TILE.ROAD);
+  assert.equal(city.type[r1], TILE.RAIL);
+  // Elevated Maglev bend emits curved glowing guideway geometry and survives save/load
+  const magChunk = makeChunk(city, (r1 % N) & ~7, (((r1 / N) | 0) & ~7), 0) as unknown as {
+    data: { light?: { m: number[] } };
+  };
+  assert.ok(magChunk.data.light && magChunk.data.light.m.length > 0);
+  assert.equal(City.load(city.save()).viaduct[r1], TILE.MAGLEV);
 
   // 3. Border road creates an active neighbor connection & adds regional trade income
   let edgeIdx = -1;

@@ -21,7 +21,7 @@ const route: (((t: number) => boolean) | null)[] = [
   isStreet,
   isRail,
   (t: number): boolean => t === 15,
-  (t: number): boolean => t === 46 || t === 18,
+  (t: number): boolean => t === 46 || t === 18 || t === 62,
 ];
 
 function original(

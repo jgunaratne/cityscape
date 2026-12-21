@@ -385,7 +385,7 @@ export const TOOLS: readonly ToolDef[] = Object.freeze([
     name: 'Maglev rail',
     cost: 160,
     unlock: 0,
-    description: 'Ultra-fast magnetic levitation guideway · Upgrades rail/HSR ($260 bridge).',
+    description: 'Elevated magnetic levitation guideway · Glides over roads and rail ($260 bridge).',
   }),
 ]);
 
@@ -457,7 +457,7 @@ export const UPKEEP = new Float64Array([
   35, // 59 OBELISK
   30, // 60 CLOCK_TOWER
   150, // 61 SKY_NEEDLE
-  0, // 62 MAGLEV (charged via city.fast[idx] === 2)
+  2.8, // 62 MAGLEV
 ]);
 
 export const ROAD_CAP = new Float64Array(TOOLS.length);

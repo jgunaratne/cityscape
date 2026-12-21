@@ -72,6 +72,7 @@ export function railway(city: City): Map<number, number[]> {
     if (
       elevated.length !== 1 ||
       city.viaduct[i] === 18 ||
+      city.viaduct[i] === 62 ||
       water(i % N, Math.floor(i / N)) ||
       (city.type[i] && city.type[i] !== 17)
     )
