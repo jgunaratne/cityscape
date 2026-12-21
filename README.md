@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5186 on the server machine. `npm run build` creates a static client in `dist/`; `npm start` serves it with the standalone Node server (`server/index.js`, with `/healthz` and HTTP range support for audio) on port 4186 (or `PORT`), and `npm run preview` serves it via Vite on port 4186. Both the development and preview servers listen on the network. Use only on a trusted network. Static hosting alone supports solo play, not rooms. For other hostnames, configure Vite's allowed hosts. The reverse proxy must forward WebSocket upgrades for `/city-room` and preserve the host header. For remote play use HTTPS with WSS, especially with AI access enabled.
+Open http://localhost:5186 on the server machine. `npm run build` creates a static client in `dist/`; `npm start` serves it with the standalone Node server (`server/index.ts`, run via `tsx`, with `/healthz` and HTTP range support for audio) on port 4186 (or `PORT`), and `npm run preview` serves it via Vite on port 4186. Both the development and preview servers listen on the network. Use only on a trusted network. Static hosting alone supports solo play, not rooms. For other hostnames, configure Vite's allowed hosts. The reverse proxy must forward WebSocket upgrades for `/city-room` and preserve the host header. For remote play use HTTPS with WSS, especially with AI access enabled.
 
 ## Downtown architecture
 
@@ -137,6 +137,7 @@ Gemini receives a structured summary of game stats and legal candidate actions, 
 ## Verification and performance
 
 ```sh
+npm run typecheck
 npm test
 npm run format:check
 npm run benchmark

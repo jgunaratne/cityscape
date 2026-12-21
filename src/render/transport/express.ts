@@ -1,0 +1,54 @@
+import { N } from '../../shared/world.ts';
+import type { RecipeBuilder } from '../types.ts';
+import { axis, railAt } from './transport.ts';
+import type { TransportGrid } from './transport.ts';
+
+// Portal mouth and overhead catenary. The underlying track remains continuous
+// so trains can travel into the same physical entrance in either direction.
+export function railDetail(
+  b: RecipeBuilder,
+  city: TransportGrid,
+  x: number,
+  z: number,
+  i: number,
+  lod: number,
+): void {
+  if (lod > 1) return;
+  const along = axis(city, x, z, i, 17);
+  const part = (
+    a: number,
+    y: number,
+    s: number,
+    len: number,
+    h: number,
+    w: number,
+    color: number,
+    k = 'box',
+  ): void =>
+    along
+      ? b.add(k, x + a, y, z + s, len, h, w, color)
+      : b.add(k, x + s, y, z + a, w, h, len, color);
+  if (city.portals?.[i]) {
+    const step = along ? 1 : N;
+    const positive = along ? x < N - 1 : z < N - 1;
+    const negative = along ? x > 0 : z > 0;
+    const through = positive && negative && railAt(city, i + step) && railAt(city, i - step);
+    const end = positive && railAt(city, i + step) ? -1 : 1;
+    for (const side of [-1, 1]) {
+      part(0.15 * end, 0.245, side * 0.319, 0.69, 0.5, 0.092, 0x6f7e91);
+      part(-0.17 * end, 0.26, side * 0.31, 0.08, 0.48, 0.1, 0xd9dbce);
+      part(-0.223 * end, 0.424, side * 0.31, 0.021, 0.083, 0.054, 0xffc158, 'light');
+    }
+    part(0.15 * end, 0.54, 0, 0.7, 0.095, 0.79, 0xc4d3cf);
+    if (!through) part(0.445 * end, 0.25, 0, 0.083, 0.53, 0.61, 0x13233c);
+    part(-0.215 * end, 0.52, 0, 0.04, 0.075, 0.79, 0xf5b636);
+    part(0.17 * end, 0.6, 0, 0.59, 0.043, 0.71, 0x48967b);
+    return;
+  }
+  if (!city.fast?.[i] || city.crossing?.[i] || city.over?.[i] || city.type[i] === 18) return;
+  for (const side of [-1, 1]) part(0, 0.106, side * 0.295, 0.975, 0.03, 0.042, 0x14bdca);
+  if ((x + z) % 2 || lod) return;
+  part(0, 0.32, -0.323, 0.03, 0.58, 0.03, 0x485c70);
+  part(0, 0.61, -0.109, 0.029, 0.028, 0.46, 0xc6e5ed);
+  part(0, 0.581, 0.013, 0.045, 0.057, 0.045, 0x29ded8, 'light');
+}
