@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { City, N, TILE, TOOLS } from '../src/shared/sim.js';
+import { siteTiles, wholeSite, shoreDirection } from '../src/shared/sites.js';
+import { densities } from '../src/shared/zoning.js';
+import { makeChunk } from '../src/render/models.js';
+import { footprint } from '../src/ui/map.js';
+const at = (x, z) => x + N * z;
+const plot = at(79, 63);
+
+for (const t of [TILE.COAL, TILE.NUCLEAR])
+  test(`${TOOLS[t].name} needs a complete 3×3 site and charges once`, () => {
+    const c = new City(false),
+      lots = siteTiles(plot, 3);
+    c.money = 20000;
+    assert.ok(c.quote(t, plot, 1).error);
+    assert.ok(c.quote(t, plot, 2).error);
+    c.build(TILE.PARK, lots[3]);
+    assert.ok(c.build(t, plot).error);
+    assert.equal(c.type[plot], 0);
+    c.undo();
+    const placed = c.build(t, plot);
+    assert.deepEqual(placed.tiles, lots);
+    assert.equal(c.money, 20000 - TOOLS[t].cost);
+    assert.equal(c.stats.power, t === TILE.COAL ? 24000 : 100000);
+    assert.equal(c.stats.expenses, t === TILE.COAL ? 120 : 350);
+    const restored = City.load(c.save());
+    assert.deepEqual(wholeSite(restored, lots[3]), lots);
+    assert.deepEqual(restored.build(0, lots[3]).tiles, lots);
+    assert.equal(restored.stats.power, 0);
+    restored.undo();
+    assert.equal(restored.stats.power, c.stats.power);
+    assert.deepEqual(restored.site, c.site);
+  });
+
+test('Campuses are atomic even across chunk edges; shore facilities face the water', () => {
+  const c = new City(false);
+  c.money = 100000;
+  c.peak = 25000;
+  for (const kind of [8, 9, 25, 27, 28]) {
+    const site = c.build(kind, plot, 3);
+    assert.equal(site.error, '');
+    assert.equal(site.tiles.length, 9);
+    assert.ok(c.build(2, plot + N + 1).error);
+    assert.ok(c.quote(8, at(159, 100), 2).error);
+    const stored = City.load(c.save());
+    assert.deepEqual(stored.stats, c.stats);
+    const b = makeChunk(c, 72, 56, 0);
+    assert.ok(b.data.box);
+    c.build(0, plot + 2 * N + 2);
+    assert.ok(site.tiles.every((i) => !c.type[i]));
+  }
+  for (const kind of [23, 26]) {
+    assert.ok(c.build(kind, plot, 2).error);
+    const coast = at(72, 82);
+    assert.equal(shoreDirection(coast, 2), 1);
+    assert.equal(c.build(kind, coast, 2).error, '');
+    assert.equal(kind === 23 ? c.stats.seaports : c.stats.beaches, 1);
+    c.undo();
+  }
+});
+test('All twelve densities provide distinct income sources after construction, including mixed use', () => {
+  for (const uses of Object.values(densities)) {
+    let previous = 0;
+    for (const t of uses) {
+      const c = new City(false);
+      c.build(1, plot - N);
+      c.build(6, plot - 3);
+      c.build(7, plot + 3);
+      assert.equal(c.build(t, plot).error, '');
+      assert.equal(c.level[plot], 0);
+      assert.equal(c.stats.income, 0);
+      for (let m = 0; m < 4; m++) c.tick();
+      const loaded = City.load(c.save());
+      assert.equal(loaded.type[plot], t);
+      assert.deepEqual(loaded.stats, c.stats);
+      const capacity = c.stats.pop + c.stats.jobs;
+      assert.ok(capacity > previous);
+      previous = capacity;
+      if (t >= 33) {
+        assert.ok(c.stats.pop > 0 && c.stats.cJobs > 0);
+        assert.equal(c.stats.iJobs, 0);
+      }
+    }
+  }
+});
+test('Vacant zones accept road and rail directly, with undo restoring development', () => {
+  const c = new City(false);
+  c.money = 30000;
+  for (const t of [1, 12, 13, 14, 15, 17]) {
+    assert.equal(c.build(34, [plot, plot + 1]).error, '');
+    const wait = c.buildMonths[plot];
+    assert.equal(c.build(t, [plot, plot + 1]).tiles.length, 2);
+    assert.equal(c.buildMonths[plot], 0);
+    c.undo();
+    assert.equal(c.type[plot], 34);
+    assert.equal(c.buildMonths[plot], wait);
+    c.undo();
+  }
+  const link = footprint(1, plot, plot + 8);
+  c.build(1, link);
+  c.build(16, [plot + 1, plot + 7]);
+  for (const t of [13, 14, 1]) {
+    assert.deepEqual(c.build(t, link).tiles, link);
+    assert.equal(c.stats.activeStops, 2);
+  }
+});
+
+test('Regional and international airports occupy 36 and 64 lots, with atomic demolition', () => {
+  for (const size of [6, 8]) {
+    const c = new City(false);
+    const r = c.build(TILE.AIRPORT, plot, size);
+    assert.equal(r.error, '');
+    assert.equal(r.tiles.length, size ** 2);
+    assert.equal(c.stats.airports, 1);
+    const copy = City.load(c.save());
+    assert.deepEqual(wholeSite(copy, r.tiles.at(-1)), r.tiles);
+    copy.build(0, [r.tiles.at(-1)]);
+    assert.equal(copy.stats.airports, 0);
+    assert.ok(r.tiles.every((i) => !copy.type[i]));
+    copy.undo();
+    assert.equal(copy.stats.airports, 1);
+  }
+});

@@ -1,0 +1,34 @@
+{
+  "name": "cityscape",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "node server/index.js",
+    "cities": "node scripts/buildCities.js",
+    "approve-device": "node server/devices.js approve",
+    "revoke-device": "node server/devices.js revoke",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format:check": "prettier --single-quote --print-width 100 --check 'src/**/*.{js,css}' 'server/**/*.js' 'scripts/**/*.js' 'tests/**/*.js' vite.config.js",
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node tests/benchmark.js",
+    "test:browser": "node tests/browser.js",
+    "test:regions": "node tests/regions-browser.js",
+    "test:away": "node tests/away-browser.js && node tests/clock-browser.js",
+    "test:e2e": "npm run build && node tests/browser.js && node tests/regions-browser.js && node tests/away-browser.js && node tests/clock-browser.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito-sans": "5.2.5",
+    "lucide": "0.525.0",
+    "three": "0.177.0",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.3",
+    "playwright-core": "1.58.2",
+    "prettier": "3.6.2",
+    "vite": "6.4.6"
+  }
+}

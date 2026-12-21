@@ -1,0 +1,108 @@
+#brush .hint.with-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+#bridgePicker {
+  background: #101c30;
+  color: var(--gold);
+  padding: 0 10px;
+  min-height: 44px;
+  border: 1px solid #7789a5;
+  border-radius: 12px;
+  gap: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#bridgePicker svg {
+  width: 40px;
+  height: 25px;
+}
+.bridge-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bridge-options button {
+  background: #101c30;
+  border: 1px solid #7188a7;
+  border-radius: 14px;
+  font-size: 14px;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 82px;
+  padding: 8px 4px;
+}
+.bridge-options svg {
+  width: 90px;
+  height: 42px;
+}
+#panel .bridge-options [aria-pressed='true'] {
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  background: var(--navy);
+}
+.bridge-options [aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 7px;
+  top: 4px;
+}
+#bridgePicker:hover,
+.bridge-options button:hover {
+  background: #314663;
+}
+#bridgePicker:focus-visible,
+.bridge-options button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+}
+#panel:has(.bridge-options) {
+  z-index: 6;
+  max-height: calc(100dvh - 48px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (max-width: 1060px), (max-height: 600px) {
+  #brush .hint.with-bridge {
+    gap: 4px;
+    padding: 0;
+  }
+  #brush .with-bridge .tool-description {
+    display: none;
+  }
+  #bridgePicker {
+    min-height: 40px;
+  }
+  #brush.services .with-bridge #bridgePicker {
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 600px) {
+  #brush:has(.path-mode) .hint.with-bridge {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  #brush.services:has(.path-mode) .hint.with-bridge {
+    grid-row: 4;
+  }
+  #bridgePicker {
+    min-height: 44px;
+    width: 100%;
+  }
+}
+@media (min-width: 601px) and (max-height: 600px) {
+  #brush.services #bridgePicker svg {
+    display: none;
+  }
+  #panel:has(.bridge-options) {
+    max-height: calc(100dvh - 20px);
+  }
+}

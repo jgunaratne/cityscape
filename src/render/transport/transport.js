@@ -1,0 +1,143 @@
+import * as T from 'three';
+import { N, terrainOf } from '../../shared/world.js';
+import { isStreet, isRail, isTunnel, railAt, axis } from '../../shared/roadTopology.js';
+export { isStreet, isRail, isTunnel, railAt, axis };
+export { overpass, roadHeight } from './overpass.js';
+
+const asphalt = 0x425270,
+  white = 0xfefef2,
+  yellow = 0xffc140;
+function local(b, x, z, along) {
+  return (a, y, o, w, h, d, c) => {
+    if (c === asphalt) {
+      if (along) b.add('asphalt', x + a, y, z + o, w, h, d, c);
+      else b.add('asphalt', x + o, y, z + a, d, h, w, c);
+    } else if (along) b.box(x + a, y, z + o, w, h, d, c);
+    else b.box(x + o, y, z + a, d, h, w, c);
+  };
+}
+function localRod(b, x, z, along) {
+  return (a0, y0, o0, a1, y1, o1, d, c) =>
+    b.rod(
+      along ? new T.Vector3(x + a0, y0, z + o0) : new T.Vector3(x + o0, y0, z + a0),
+      along ? new T.Vector3(x + a1, y1, z + o1) : new T.Vector3(x + o1, y1, z + a1),
+      d,
+      c,
+    );
+}
+export function infrastructure(b, city, x, z, i, t, lod, customSpan = false) {
+  const along = axis(city, x, z, i, t),
+    part = local(b, x, z, along);
+  const high = t === 15,
+    h = high ? 0.86 : 0;
+  const bridge = terrainOf(city).water(x, z);
+  const train = isRail(t);
+  const data = high ? city.over : city.type;
+  const linked = high ? (k) => k === 15 : isStreet;
+  const cross = train
+    ? !city.crossing?.[i] &&
+      (along
+        ? (z > 0 && railAt(city, i - N) && city.crossing?.[i - N] !== 1) ||
+          (z < N - 1 && railAt(city, i + N) && city.crossing?.[i + N] !== 1)
+        : (x > 0 && railAt(city, i - 1) && city.crossing?.[i - 1] !== 2) ||
+          (x < N - 1 && railAt(city, i + 1) && city.crossing?.[i + 1] !== 2))
+    : (along && ((z > 0 && linked(data[i - N])) || (z < N - 1 && linked(data[i + N])))) ||
+      (!along && ((x > 0 && linked(data[i - 1])) || (x < N - 1 && linked(data[i + 1]))));
+  if (high || bridge) {
+    for (const edge of [-0.395, 0.395])
+      part(0, h / 2 - 0.115, edge, 0.117, h + 0.33, 0.088, 0xaab5bb);
+    part(0, h - 0.017, 0, 1, 0.116, 0.96, 0xb2bcc2);
+  }
+  if (train) {
+    if (bridge) {
+      const span = localRod(b, x, z, along);
+      part(0, -0.105, 0, 0.14, 0.064, 0.88, 0x4c5b70);
+      for (const edge of [-0.395, 0.395]) part(0, -0.29, edge, 0.132, 0.32, 0.106, 0x4c5b70);
+      for (const side of [-1, 1]) {
+        part(0, -0.102, side * 0.31, 1, 0.06, 0.062, 0x4c5b70);
+        if (cross) part(side * 0.31, -0.102, 0, 0.062, 0.06, 1, 0x4c5b70);
+        if (lod < 2) {
+          part(0, -0.185, side * 0.31, 1, 0.032, 0.048, 0x1b7f8c);
+          for (const [a0, y0, a1, y1] of [
+            [-0.48, -0.09, -0.24, -0.185],
+            [-0.24, -0.185, 0, -0.09],
+            [0, -0.09, 0.24, -0.185],
+            [0.24, -0.185, 0.48, -0.09],
+          ])
+            span(a0, y0, side * 0.31, a1, y1, side * 0.31, 0.024, 0x4c5b70);
+          if (customSpan) continue;
+          if (!cross) {
+            part(0, 0.06, side * 0.448, 1, 0.042, 0.052, 0x4c5b70);
+            part(0, 0.335, side * 0.448, 1, 0.04, 0.048, 0x15a6ae);
+            for (const p of [-0.48, -0.16, 0.16, 0.48])
+              part(p, 0.197, side * 0.448, 0.038, 0.26, 0.042, 0x4c5b70);
+            for (const [a0, y0, a1, y1] of [
+              [-0.48, 0.065, -0.16, 0.33],
+              [-0.16, 0.33, 0.16, 0.065],
+              [0.16, 0.065, 0.48, 0.33],
+            ])
+              span(a0, y0, side * 0.448, a1, y1, side * 0.448, 0.028, 0x1b7f8c);
+          } else {
+            for (const end of [-1, 1]) {
+              part(end * 0.448, 0.197, side * 0.448, 0.056, 0.27, 0.056, 0x4c5b70);
+              part(end * 0.448, 0.335, side * 0.448, 0.07, 0.04, 0.07, 0x15a6ae);
+            }
+          }
+        } else if (!cross) {
+          part(0, 0.064, side * 0.448, 1, 0.05, 0.05, 0x1b7f8c);
+        }
+      }
+    }
+    part(0, 0.033, 0, 1, 0.07, 0.64, 0x978d7b);
+    if (lod < 2) for (let j = -2; j <= 2; j++) part(j * 0.2, 0.072, 0, 0.09, 0.021, 0.53, 0x584331);
+    for (const side of [-1, 1]) {
+      part(0, 0.089, 0.155 * side, 1, 0.04, 0.039, 0xdfdacc);
+      if (cross) part(0.155 * side, 0.092, 0, 0.039, 0.042, 1, 0xdfdacc);
+    }
+    if (t === 18) {
+      for (const side of [-1, 1]) {
+        part(0, 0.09, side * 0.4, 0.98, 0.18, 0.2, 0xeedabb);
+        for (const j of [-0.37, 0.37]) part(j, 0.34, side * 0.45, 0.054, 0.62, 0.059, 0x4c5b70);
+      }
+      part(0, 0.673, 0, 0.93, 0.071, 1, 0x15a6ae);
+      part(0, 0.73, 0, 0.78, 0.091, 0.56, 0x8ce3ed);
+    }
+    if (lod === 0) b.trains.push([x, z, t]);
+    return;
+  }
+  part(0, h + 0.046, 0, 1, 0.048, 0.94, asphalt);
+  if (cross) part(0, h + 0.045, 0, 0.93, 0.048, 1, asphalt);
+  if (lod < 2) {
+    for (const side of [-1, 1]) {
+      if (!customSpan && !cross && (high || bridge || t === 14))
+        part(0, h + 0.112, side * 0.454, 1, 0.086, 0.043, 0xced4d5);
+      part(0, h + 0.074, side * 0.407, 1, 0.007, 0.014, white);
+      if (t !== 12) {
+        for (let k = -1; k <= 1; k++)
+          part(k * 0.333, h + 0.074, side * 0.213, 0.163, 0.008, 0.018, white);
+      }
+    }
+    if (t === 12) {
+      const sign = city.dir[i] >= 2 ? -1 : 1;
+      part(-sign * 0.07, 0.077, 0, 0.44, 0.01, 0.059, white);
+      for (let k = 0; k < 5; k++)
+        part(sign * (0.087 + k * 0.04), 0.077, 0, 0.044, 0.011, 0.272 - k * 0.052, white);
+    } else if (!cross) {
+      part(0, h + 0.082, 0, 1, 0.027, t === 13 ? 0.076 : 0.045, t === 13 ? 0x8bb83e : yellow);
+    }
+  }
+}
+export function stop(b, city, x, z, i) {
+  const part = local(b, x, z, axis(city, x, z, i, city.type[i]));
+  part(0, 0.2, 0.36, 0.42, 0.34, 0.067, 0x317fb8);
+  part(0, 0.39, 0.36, 0.49, 0.065, 0.213, 0x42e2fe);
+  part(0.26, 0.31, 0.35, 0.035, 0.52, 0.034, white);
+  part(0.26, 0.56, 0.35, 0.138, 0.137, 0.077, 0x1874de);
+}
+export function subway(b, city, x, z, i) {
+  const part = local(b, x, z, axis(city, x, z, i, 20));
+  part(0, 0.095, 0.32, 0.63, 0.18, 0.32, 0x636779);
+  for (const side of [-1, 1]) part(0.24 * side, 0.247, 0.32, 0.053, 0.42, 0.05, white);
+  part(0, 0.478, 0.32, 0.65, 0.095, 0.33, 0x8149dd);
+  part(0, 0.592, 0.32, 0.22, 0.201, 0.11, 0xba9bff);
+}
