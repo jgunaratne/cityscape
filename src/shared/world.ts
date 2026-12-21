@@ -221,7 +221,8 @@ function sampleGrid(grid: Float32Array, x: number, z: number): number {
 // Terrain templates are cached per region landscape. Simulation callers keep
 // the instance on their city, so concurrent rooms never share an active map.
 const terrainCache = new Map<string, Terrain>();
-const RUGGED_THRESHOLD = 0.04;
+const HILL_THRESHOLD = 0.04;
+const MOUNTAIN_THRESHOLD = 4.5;
 export function terrainFor(id = 'azure'): Terrain {
   const cached = terrainCache.get(id);
   if (cached) return cached;
@@ -263,7 +264,7 @@ export function terrainFor(id = 'azure'): Terrain {
           if (h > maxH) maxH = h;
         }
       }
-      if (maxH > RUGGED_THRESHOLD) RUGGED_GRID[tz * N + tx] = 1;
+      if (maxH >= MOUNTAIN_THRESHOLD) RUGGED_GRID[tz * N + tx] = 1;
     }
   }
 
@@ -288,13 +289,13 @@ export function terrainFor(id = 'azure'): Terrain {
     if (Number.isInteger(x) && Number.isInteger(z) && x >= 0 && x < N && z >= 0 && z < N) {
       return RUGGED_GRID[z * N + x] === 1;
     }
-    if (elevation(x, z) > RUGGED_THRESHOLD) return true;
+    if (elevation(x, z) >= MOUNTAIN_THRESHOLD) return true;
     // Check immediate slope edges around arbitrary points.
     return (
-      elevation(x - 0.5, z) > RUGGED_THRESHOLD ||
-      elevation(x + 0.5, z) > RUGGED_THRESHOLD ||
-      elevation(x, z - 0.5) > RUGGED_THRESHOLD ||
-      elevation(x, z + 0.5) > RUGGED_THRESHOLD
+      elevation(x - 0.5, z) >= MOUNTAIN_THRESHOLD ||
+      elevation(x + 0.5, z) >= MOUNTAIN_THRESHOLD ||
+      elevation(x, z - 0.5) >= MOUNTAIN_THRESHOLD ||
+      elevation(x, z + 0.5) >= MOUNTAIN_THRESHOLD
     );
   }
 
@@ -311,8 +312,8 @@ export function terrainFor(id = 'azure'): Terrain {
       return kind === 1 ? 'River' : kind === 2 ? 'Sea' : 'Lake';
     }
     const elev = elevation(x, z);
-    if (elev >= 4.5) return 'Mountain';
-    if (elev > RUGGED_THRESHOLD || rugged(x, z)) return 'Hills';
+    if (elev >= MOUNTAIN_THRESHOLD) return 'Mountain';
+    if (elev > HILL_THRESHOLD) return 'Hills';
     return 'Plain';
   }
 

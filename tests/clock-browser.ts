@@ -135,7 +135,7 @@ try {
   assert.equal(calls, 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Passed timer in three views, pause on restart, revoked approval, keyboard resume and turning off. No paid calls.',
+    'Passed timer in three views, pause on restart, revoked approval, keyboard resume and turning off. No live Gemini calls.',
   );
 } finally {
   await browser?.close();

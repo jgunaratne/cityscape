@@ -27,7 +27,7 @@ const miniZoneColors: Record<number, string> = {
   2: '#e8d2a1',
   3: '#8ac0e8',
   4: '#f8bc51',
-  33: '#c186ed',
+  33: '#b8a3c7',
 };
 
 export function drawMini(
@@ -116,7 +116,7 @@ export function footprint(tool: number, start: number, end: number): number[] {
     c = end % N,
     d = Math.floor(end / N);
   const ids: number[] = [];
-  if ([1, 12, 13, 14, 15, 17, 19, 36, 46].includes(tool)) {
+  if ([1, 12, 13, 14, 15, 17, 19, 36, 46, 47, 48, 51, 62].includes(tool)) {
     const dx = Math.sign(c - a),
       dz = Math.sign(d - b);
     if (Math.abs(c - a) >= Math.abs(d - b)) {

@@ -15,6 +15,8 @@ export interface TransportPath {
   tunnel?: Uint8Array;
   skyRail?: Uint8Array;
   express?: number;
+  maglev?: number;
+  stops?: number[];
 }
 
 export interface PathPoint extends PathSample {
@@ -158,6 +160,17 @@ export function trainLines(
     path.tunnel = Uint8Array.from(nodes, (v) => Number(v >= grid && v < 2 * grid));
     path.skyRail = Uint8Array.from(nodes, (v) => Number(v >= 2 * grid));
     path.express = nodes.filter((v) => v < grid && city.fast?.[v]).length / nodes.length;
+    path.maglev = nodes.filter((v) => v < grid && city.fast?.[v] === 2).length / nodes.length;
+    const stopDistances: number[] = [];
+    for (let k = 0; k < nodes.length; k++) {
+      if (!station(nodes[k])) continue;
+      const start = path.ends[k - 1] ?? 0;
+      const end = path.ends[k];
+      const pos =
+        !loop && k === 0 ? 0 : !loop && k === nodes.length - 1 ? path.length : (start + end) * 0.5;
+      stopDistances.push(pos);
+    }
+    if (stopDistances.length) path.stops = stopDistances;
     const underground = nodes.every((v) => v >= grid && v < 2 * grid);
     lines.push({
       path,
@@ -207,11 +220,9 @@ export function trainLines(
       add(ids, true);
       continue;
     }
-    // Route real stations first. At branches also connect neighboring arms
-    // around the junction so a right-angle link is serviced, not a dead end.
-    if (stops.length === 2) add(itinerary(links, stops[0], stops[1]));
-    let terminals = [...new Set([...ends, ...stops])];
-    if (stops.length === 2 && terminals.length === 2) continue;
+    // Route end-to-end between true line endpoints so trains run through
+    // intermediate stations rather than turning around at them.
+    let terminals = ends.length >= 2 ? [...ends] : [...new Set([...ends, ...stops])];
     const tail = queue.at(-1);
     if (terminals.length < 2 && tail !== undefined) terminals = [root, tail];
     const center = terminals.reduce(

@@ -8,9 +8,12 @@ import type { Terrain } from '../shared/world.ts';
 
 // Keep the window grid in sync with the near-camera sills and mullions.
 // Even distant towers share this shader instead of instancing every pane.
-export function facade(glass: boolean): T.MeshLambertMaterial {
-  const mat = new T.MeshLambertMaterial();
-  mat.customProgramCacheKey = () => (glass ? 'curtain-wall' : 'masonry');
+export function facade(glass: boolean): T.MeshPhongMaterial {
+  const mat = new T.MeshPhongMaterial({
+    specular: glass ? 0x6b879e : 0x24282e,
+    shininess: glass ? 68 : 16,
+  });
+  mat.customProgramCacheKey = () => (glass ? 'curtain-wall-v2' : 'masonry-v2');
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.night = sky.night;
     if (glass) {
@@ -80,10 +83,16 @@ export function facade(glass: boolean): T.MeshLambertMaterial {
         `
             : `
           vec2 wallUV=vec2(vUV.x*mix(vSize.x,vSize.z,vSide.x),vSite.y);
-          vec3 brickwork=detail_brick(wallUV*1.08,1.68);
-          vec3 panels=detail_concrete(wallUV*1.5,1.85);
+          vec3 brickwork=detail_brick(wallUV*1.18,1.78);
+          vec3 panels=detail_concrete(wallUV*1.55,1.92);
           wall*=mix(brickwork,panels,smoothstep(1.2,2.2,vSize.y));
-          vec3 window = mix(vec3(.035,.089,.14), vec3(.16,.32,.39), variation);
+          // Subtle horizontal stone course / cornice band between stories.
+          float course=1.-smoothstep(.0,.055,abs(fract(p.y)-.04));
+          wall*=1.-course*.11;
+          // Crisp sky-reflecting tint on masonry windows with subtle Fresnel rim.
+          float wRim=pow(1.-clamp(dot(eye,n),0.,1.),3.);
+          vec3 window = mix(vec3(.035,.089,.14), vec3(.18,.36,.46), variation);
+          window += vec3(.09,.15,.22)*wRim*(1.-night*.7);
           if(variation > .93) window=vec3(1.,.69,.26);
           diffuseColor.rgb = mix(wall, window, pane);
         `
@@ -114,10 +123,19 @@ export function facade(glass: boolean): T.MeshLambertMaterial {
         vec3 warmth=mix(tungsten,skyLight,step(.75,fract(lot.x*.3+lot.y*.16+variation*.25)));
         totalEmissiveRadiance+=warmth*lit*(.33+.68*blinds);
         totalEmissiveRadiance+=night*pane*vec3(.003,.016,.033);
+      } else {
+        // Textured flat rooftops with concrete/membrane grain and subtle parapet-edge AO.
+        vec2 roofUV = vSite.xz * 1.15;
+        diffuseColor.rgb *= detail_concrete(roofUV, 1.35);
+        float edgeDist = min(min(vUV.x, 1. - vUV.x), min(vUV.y, 1. - vUV.y));
+        float parapetAO = 0.78 + 0.22 * smoothstep(0.0, 0.11, edgeDist);
+        vec2 seam = abs(fract(vSite.xz * 2.4) - 0.5);
+        float seamLine = 1.0 - 0.06 * (1.0 - smoothstep(0.46, 0.495, max(seam.x, seam.y)));
+        diffuseColor.rgb *= parapetAO * seamLine;
       }
     `,
       );
-    const surfaceNames: SurfaceName[] = glass ? ['glass'] : ['brick', 'concrete'];
+    const surfaceNames: SurfaceName[] = glass ? ['glass', 'concrete'] : ['brick', 'concrete'];
     bindSurfaces(shader, ...surfaceNames);
   };
   return mat;

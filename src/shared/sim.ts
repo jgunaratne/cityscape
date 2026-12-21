@@ -7,6 +7,7 @@ import {
   POWER_PER_COAL,
   POWER_PER_NUCLEAR,
   POWER_PER_TURBINE,
+  POWER_PER_SOLAR,
   RAIL_BRIDGE_COST,
   ROAD_CAP,
   SAT_STRIDE,
@@ -14,6 +15,8 @@ import {
   TOOLS,
   UPKEEP,
   WATER_PER_TOWER,
+  WATER_PER_PUMP,
+  PIPE_RADIUS,
   bridgeCostForRoad,
   canRezone,
   isRoadType,
@@ -22,9 +25,12 @@ export {
   POWER_PER_COAL,
   POWER_PER_NUCLEAR,
   POWER_PER_TURBINE,
+  POWER_PER_SOLAR,
   TILE,
   TOOLS,
   WATER_PER_TOWER,
+  WATER_PER_PUMP,
+  PIPE_RADIUS,
   isRoadType,
 };
 import { decodeCity, encodeCity } from './codec.ts';
@@ -47,7 +53,7 @@ import type { TrafficNetwork } from './traffic.ts';
 import type { CommuteModel } from './commute.ts';
 import { evaluateCommuteService } from './commute.ts';
 import { freewayLink } from './roadTopology.ts';
-import { siteCode, siteSize, isAnchor, siteQuote, sizesFor, wholeSite } from './sites.ts';
+import { siteCode, siteSize, isAnchor, siteQuote, sizesFor, wholeSite, shoreDirection } from './sites.ts';
 import type { DetailedQuoteResult } from './sites.ts';
 import { clamp } from './util.ts';
 import { isZone, isHome, isShop, isFactory, zoneDemand, housing, employment } from './zoning.ts';
@@ -117,6 +123,9 @@ export interface CityStats {
   nuclearPlants: number;
   overpasses: number;
   waterTowers: number;
+  waterPumps: number;
+  pipes: number;
+  borderRoads: number;
   schools: number;
   transit: number;
   traffic: number;
@@ -155,6 +164,9 @@ interface CachedCounts {
   nuclearPlants: number;
   overpasses: number;
   waterTowers: number;
+  waterPumps: number;
+  pipes: number;
+  borderRoads: number;
   schools: number;
   transit: number;
   busStops: number;
@@ -241,6 +253,25 @@ function buildSatPrefix(sat: Int32Array): void {
   }
 }
 
+function isShorelineWater(terrain: Terrain, x: number, z: number): boolean {
+  if (!terrain.water(x, z) || terrain.bank(x, z) < -0.55) return false;
+  for (let d = 0; d < 4; d++) {
+    const nx = x + DX[d];
+    const nz = z + DZ[d];
+    if (
+      nx >= 0 &&
+      nx < N &&
+      nz >= 0 &&
+      nz < N &&
+      !terrain.water(nx, nz) &&
+      !terrain.rugged(nx, nz)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class City {
   type!: Uint8Array;
   level!: Uint8Array;
@@ -252,6 +283,7 @@ export class City {
   over!: Uint8Array;
   bus!: Uint8Array;
   under!: Uint8Array;
+  pipe!: Uint8Array;
   dir!: Uint8Array;
   bridgeStyle!: Uint8Array;
   upperBridgeStyle!: Uint8Array;
@@ -267,6 +299,8 @@ export class City {
   railRamps: Int16Array;
   portals: Uint8Array;
   access: Uint8Array;
+  pipeWet: Uint8Array;
+  watered: Uint8Array;
 
   name: string;
   month: number;
@@ -334,6 +368,8 @@ export class City {
     this.railRamps = new Int16Array(GRID_LEN);
     this.portals = new Uint8Array(GRID_LEN);
     this.access = new Uint8Array(GRID_LEN);
+    this.pipeWet = new Uint8Array(GRID_LEN);
+    this.watered = new Uint8Array(GRID_LEN);
 
     this.name = 'Port Azure';
     this.month = 0;
@@ -398,6 +434,9 @@ export class City {
       nuclearPlants: 0,
       overpasses: 0,
       waterTowers: 0,
+      waterPumps: 0,
+      pipes: 0,
+      borderRoads: 0,
       schools: 0,
       transit: 0,
       busStops: 0,
@@ -447,6 +486,9 @@ export class City {
       nuclearPlants: 0,
       overpasses: 0,
       waterTowers: 0,
+      waterPumps: 0,
+      pipes: 0,
+      borderRoads: 0,
       schools: 0,
       transit: 0,
       traffic: 0,
@@ -614,6 +656,9 @@ export class City {
       nuclearPlants = 0,
       overpasses = 0;
     let waterTowers = 0;
+    let waterPumps = 0;
+    let pipes = 0;
+    let borderRoads = 0;
     let schools = 0;
     let transit = 0;
     let busStops = 0;
@@ -642,7 +687,14 @@ export class City {
         }
         if (this.fast[idx]) {
           fastTrack++;
-          rawBaseExpenses += 1.5;
+          rawBaseExpenses += this.fast[idx] === 2 ? 2.8 : 1.5;
+        }
+        if ((x === 0 || x === N - 1 || z === 0 || z === N - 1) && (isRoadType(t) || ov === TILE.ELEVATED_FREEWAY)) {
+          borderRoads++;
+        }
+        if (this.pipe[idx]) {
+          pipes++;
+          rawBaseExpenses += UPKEEP[TILE.WATER_PIPE];
         }
         if (t !== 0) {
           const anchor = isAnchor(this.site[idx]);
@@ -657,7 +709,7 @@ export class City {
             roads++;
             if (this.terrain.water(x, z)) bridges++;
             if (t === TILE.ONE_WAY) oneWayCount++;
-          } else if (t === TILE.PARK) {
+          } else if (t === TILE.PARK || t === TILE.PIER || t === TILE.TREES) {
             if (anchor) parks++;
             satPark[sRow + x] = 1;
           } else if (t === TILE.POWER) {
@@ -673,9 +725,13 @@ export class City {
               nuclearPlants++;
               if (size === 4) extraPower += 35000;
             }
+          } else if (t === TILE.WATER_PUMP) {
+            waterPumps++;
+          } else if (t === TILE.SOLAR) {
+            if (anchor) extraPower += POWER_PER_SOLAR;
           } else if (t >= 38) {
             if (anchor) civicCount++;
-            if (t === 42 || t === 43) satSchool[sRow + x] = 1;
+            if (t === 42 || t === 43 || t === 53 || t === 57) satSchool[sRow + x] = 1;
             else if (t === 38) satTransit[sRow + x] = 1;
             else satPark[sRow + x] = 1;
           } else if (t >= 23 && t <= 28) {
@@ -1005,9 +1061,9 @@ export class City {
           if ((ut !== TILE.ONE_WAY || dir[u] === d) && (vt !== TILE.ONE_WAY || dir[v] !== opp)) {
             canEdge = true;
           }
-        } else if (uElev && vt === TILE.FREEWAY) {
+        } else if (uElev && (vt === TILE.FREEWAY || vt === TILE.MEGA_HIGHWAY)) {
           canEdge = freewayLink(this, u)?.target === v;
-        } else if (vElev && ut === TILE.FREEWAY) {
+        } else if (vElev && (ut === TILE.FREEWAY || ut === TILE.MEGA_HIGHWAY)) {
           canEdge = freewayLink(this, v)?.target === u;
         }
 
@@ -1048,9 +1104,9 @@ export class City {
           if ((ut !== TILE.ONE_WAY || dir[u] === d) && (vt !== TILE.ONE_WAY || dir[v] !== opp)) {
             canEdge = true;
           }
-        } else if (uElev && vt === TILE.FREEWAY) {
+        } else if (uElev && (vt === TILE.FREEWAY || vt === TILE.MEGA_HIGHWAY)) {
           canEdge = freewayLink(this, u)?.target === v;
-        } else if (vElev && ut === TILE.FREEWAY) {
+        } else if (vElev && (ut === TILE.FREEWAY || ut === TILE.MEGA_HIGHWAY)) {
           canEdge = freewayLink(this, v)?.target === u;
         }
 
@@ -1158,6 +1214,54 @@ export class City {
       this._compJobs = new Float64Array(compMeta.length * 2);
     }
 
+    // Compute pressurized underground water pipe network (BFS from towers & pumps)
+    // and mark every tile within PIPE_RADIUS of a source or pressurized pipe.
+    this.pipeWet.fill(0);
+    this.watered.fill(0);
+    if (waterTowers > 0 || waterPumps > 0) {
+      const q = this._queue;
+      let head = 0;
+      let tail = 0;
+      const markHydrated = (cx: number, cz: number): void => {
+        const z0 = Math.max(0, cz - PIPE_RADIUS);
+        const z1 = Math.min(N - 1, cz + PIPE_RADIUS);
+        const x0 = Math.max(0, cx - PIPE_RADIUS);
+        const x1 = Math.min(N - 1, cx + PIPE_RADIUS);
+        for (let wz = z0; wz <= z1; wz++) {
+          const r = wz * N;
+          for (let wx = x0; wx <= x1; wx++) this.watered[r + wx] = 1;
+        }
+      };
+      const tryPushPipe = (ni: number): void => {
+        if (this.pipe[ni] && !this.pipeWet[ni]) {
+          this.pipeWet[ni] = 1;
+          q[tail++] = ni;
+        }
+      };
+      for (let i = 0; i < GRID_LEN; i++) {
+        const st = type[i];
+        if (st !== TILE.WATER && st !== TILE.WATER_PUMP) continue;
+        const sx = i % N;
+        const sz = (i / N) | 0;
+        markHydrated(sx, sz);
+        tryPushPipe(i);
+        if (sx > 0) tryPushPipe(i - 1);
+        if (sx + 1 < N) tryPushPipe(i + 1);
+        if (sz > 0) tryPushPipe(i - N);
+        if (sz + 1 < N) tryPushPipe(i + N);
+      }
+      while (head < tail) {
+        const cur = q[head++];
+        const px = cur % N;
+        const pz = (cur / N) | 0;
+        markHydrated(px, pz);
+        if (px > 0) tryPushPipe(cur - 1);
+        if (px + 1 < N) tryPushPipe(cur + 1);
+        if (pz > 0) tryPushPipe(cur - N);
+        if (pz + 1 < N) tryPushPipe(cur + N);
+      }
+    }
+
     this._trafficGraph = createTrafficNetwork(this, ROAD_CAP);
     this._cachedCounts = {
       facilities,
@@ -1173,6 +1277,9 @@ export class City {
       nuclearPlants,
       overpasses,
       waterTowers,
+      waterPumps,
+      pipes,
+      borderRoads,
       schools,
       transit,
       busStops,
@@ -1264,7 +1371,7 @@ export class City {
       c.turbines * POWER_PER_TURBINE +
       c.coalPlants * POWER_PER_COAL +
       c.nuclearPlants * POWER_PER_NUCLEAR;
-    const waterCap = c.waterTowers * WATER_PER_TOWER;
+    const waterCap = c.waterTowers * WATER_PER_TOWER + c.waterPumps * WATER_PER_PUMP;
 
     if (pop > this.peak) {
       this.peak = pop;
@@ -1290,8 +1397,14 @@ export class City {
       this.neighbors,
     );
     const tax = this._tax;
+    const borderTrade =
+      c.borderRoads > 0
+        ? Math.min(8, c.borderRoads) * Math.round(35 + Math.min(400, (pop + jobs) * 0.012))
+        : 0;
     const income =
-      regional.revenue + Math.round(pop * (tax / 100) * 0.9 + jobs * (tax / 100) * 1.2);
+      regional.revenue +
+      borderTrade +
+      Math.round(pop * (tax / 100) * 0.9 + jobs * (tax / 100) * 1.2);
     const conditions = assessCity(this, UPKEEP);
     const debtPayment = this.bondMonths ? bond.payment : 0;
     const expenses =
@@ -1437,6 +1550,9 @@ export class City {
       nuclearPlants: c.nuclearPlants,
       overpasses: c.overpasses,
       waterTowers: c.waterTowers,
+      waterPumps: c.waterPumps,
+      pipes: c.pipes,
+      borderRoads: c.borderRoads,
       schools: c.schools,
       transit: c.transit,
       traffic,
@@ -1475,8 +1591,9 @@ export class City {
       return { cost: 0, tiles: [], dirs: [], error: 'Invalid bridge style' };
     }
     const spec = TOOLS[tool];
-    const express = tool === TILE.HIGH_SPEED;
-    if (express) tool = TILE.RAIL;
+    const railTier = tool === TILE.MAGLEV ? 2 : tool === TILE.HIGH_SPEED ? 1 : 0;
+    const railBridgeCost = railTier === 2 ? 260 : railTier === 1 ? 170 : RAIL_BRIDGE_COST;
+    if (railTier > 0) tool = TILE.RAIL;
     if (this.peak < spec.unlock) {
       return {
         cost: 0,
@@ -1554,6 +1671,8 @@ export class City {
     let sawOccupied = false;
     let sawEmptyDemolish = false;
     let sawNeedRoad = false;
+    let sawNeedWater = false;
+    let sawNeedShore = false;
 
     for (let k = 0; k < input.length; k++) {
       const idx = input[k];
@@ -1574,13 +1693,22 @@ export class City {
           this.over[idx] !== 0 ||
           this.bus[idx] !== 0 ||
           this.under[idx] !== 0 ||
-          cur !== TILE.CLEAR
+          cur !== TILE.CLEAR ||
+          this.pipe[idx] !== 0
         ) {
           tiles.push(idx);
           dirs.push(0);
           cost += spec.cost;
         } else {
           sawEmptyDemolish = true;
+        }
+      } else if (tool === TILE.WATER_PIPE) {
+        if (this.pipe[idx] === 0) {
+          tiles.push(idx);
+          dirs.push(0);
+          cost += spec.cost;
+        } else {
+          sawOccupied = true;
         }
       } else if (tool === TILE.SUBWAY_TUNNEL) {
         if (this.under[idx] === 0) {
@@ -1641,17 +1769,17 @@ export class City {
         tool === TILE.RAIL &&
         (cur === TILE.RAIL || cur === TILE.TRAIN_STATION || this.crossing[idx])
       ) {
-        // Extending ordinary tracks from an express line must not downgrade it.
-        if (express && !this.fast[idx]) {
+        // Extending slower tracks from an express/maglev line must not downgrade it.
+        if (railTier > this.fast[idx]) {
           tiles.push(idx);
           dirs.push(0);
-          cost += isWater ? 170 : spec.cost;
+          cost += isWater ? railBridgeCost : spec.cost;
         } else if (
           cur !== TILE.TRAIN_STATION &&
           isWater &&
           bridgeStyle > 0 &&
           this.bridgeStyle[idx] !== bridgeStyle &&
-          express === Boolean(this.fast[idx])
+          railTier === this.fast[idx]
         ) {
           restyleSurface.add(idx);
           tiles.push(idx);
@@ -1693,9 +1821,7 @@ export class City {
           OVERPASS_COST +
           (isWater
             ? tool === TILE.RAIL
-              ? express
-                ? 170
-                : RAIL_BRIDGE_COST
+              ? railBridgeCost
               : bridgeCostForRoad(tool)
             : spec.cost);
       } else if (
@@ -1785,7 +1911,8 @@ export class City {
           sawOccupied = true;
         }
       } else if (isZone(tool)) {
-        if (isWater) sawWater = true;
+        if (isWater && !(tool === TILE.RES && isShorelineWater(this.terrain, x, z)))
+          sawWater = true;
         else if (this.over[idx] || (cur !== TILE.CLEAR && !canRezone(cur, tool)))
           sawOccupied = true;
         else {
@@ -1797,11 +1924,11 @@ export class City {
         if (cur === TILE.CLEAR || vacant) {
           tiles.push(idx);
           dirs.push(0);
-          cost += isWater ? (express ? 170 : RAIL_BRIDGE_COST) : spec.cost;
+          cost += isWater ? railBridgeCost : spec.cost;
         } else {
           sawOccupied = true;
         }
-      } else if (tool === TILE.PARK) {
+      } else if (tool === TILE.PARK || tool === TILE.TREES) {
         if (isWater) {
           sawWater = true;
         } else if (cur === TILE.CLEAR) {
@@ -1810,6 +1937,28 @@ export class City {
           cost += spec.cost;
         } else {
           sawOccupied = true;
+        }
+      } else if (tool === TILE.WATER_PUMP) {
+        if (isWater) {
+          sawWater = true;
+        } else if (shoreDirection(idx, 1, this.terrain.water) < 0) {
+          sawNeedShore = true;
+        } else if (this.over[idx] !== 0 || cur !== TILE.CLEAR) {
+          sawOccupied = true;
+        } else {
+          tiles.push(idx);
+          dirs.push(0);
+          cost += spec.cost;
+        }
+      } else if (tool === TILE.PIER) {
+        if (!isWater) {
+          sawNeedWater = true;
+        } else if (this.over[idx] !== 0 || this.viaduct[idx] !== 0 || cur !== TILE.CLEAR) {
+          sawOccupied = true;
+        } else {
+          tiles.push(idx);
+          dirs.push(0);
+          cost += spec.cost;
         }
       } else {
         // RES, COM, IND, POWER, WATER, SCHOOL, TRANSIT cannot sit under elevated freeway
@@ -1829,9 +1978,11 @@ export class City {
 
     if (tiles.length === 0) {
       let error = 'No valid tiles selected';
-      if (sawRugged && !sawOccupied && !sawWater) error = 'Cannot build on rugged terrain';
+      if (sawRugged && !sawOccupied && !sawWater) error = 'Cannot build on rugged mountain terrain';
       else if (sawWater && !sawOccupied && !sawRugged) error = 'Cannot build on water';
       else if (sawNeedRoad && !sawOccupied) error = 'Bus stops must be placed on roads';
+      else if (sawNeedWater && !sawOccupied) error = 'Piers must be built on water';
+      else if (sawNeedShore && !sawOccupied) error = 'Water pumps must be built next to water';
       else if (sawOccupied) error = 'Cannot overwrite occupied land';
       else if (sawEmptyDemolish) error = 'Nothing to demolish';
       return { cost: 0, tiles: [], dirs: [], error };
@@ -1891,6 +2042,7 @@ export class City {
     const need = Math.max(1, population + residents);
     if (this.stats.power < need) return 'Needs more power';
     if (this.stats.water < need) return 'Needs more water';
+    if (this.stats.pipes > 0 && !this.watered[idx]) return 'Needs a water pipe nearby';
     if (this.stats.happy < 38) return 'Needs higher happiness';
     return '';
   }
@@ -1916,9 +2068,9 @@ export class City {
       return { cost: res.cost, tiles: res.tiles, error: res.error };
     }
 
-    const express = tool === TILE.HIGH_SPEED;
+    const railTier = tool === TILE.MAGLEV ? 2 : tool === TILE.HIGH_SPEED ? 1 : 0;
     const bridgeTool = isBridgeTool(tool);
-    if (express) tool = TILE.RAIL;
+    if (railTier > 0) tool = TILE.RAIL;
     const cleared = new Set(res.cleared || []);
     const restyleSurface = res.restyleSurface || new Set<number>();
     const restyleUpper = res.restyleUpper || new Set<number>();
@@ -1967,7 +2119,7 @@ export class City {
         continue;
       }
       if (tool === TILE.RAIL) {
-        this.fast[idx] = Number(express);
+        this.fast[idx] = Math.max(this.fast[idx], railTier);
         if (isWater && bridgeStyle > 0) this.bridgeStyle[idx] = bridgeStyle;
         if (
           this.type[idx] === TILE.RAIL ||
@@ -1997,13 +2149,15 @@ export class City {
           this.dir[idx] = 0;
         } else if (this.under[idx] !== 0) {
           this.under[idx] = 0;
-        } else {
+        } else if (this.type[idx] !== 0) {
           this.type[idx] = 0;
           this.level[idx] = 0;
           this.buildMonths[idx] = 0;
           this.dir[idx] = 0;
           this.fast[idx] = 0;
           this.bridgeStyle[idx] = 0;
+        } else {
+          this.pipe[idx] = 0;
         }
       } else if (res.spans?.has(idx)) {
         this.crossing[idx] = res.spans.get(idx)!;
@@ -2021,6 +2175,8 @@ export class City {
         if (isWater && bridgeStyle > 0) this.upperBridgeStyle[idx] = bridgeStyle;
       } else if (tool === TILE.BUS_STOP) {
         this.bus[idx] = TILE.BUS_STOP;
+      } else if (tool === TILE.WATER_PIPE) {
+        this.pipe[idx] = 1;
       } else if (tool === TILE.SUBWAY_TUNNEL || tool === TILE.SUBWAY_STATION) {
         this.under[idx] = tool;
       } else {
@@ -2066,8 +2222,11 @@ export class City {
     if (plan.anchors.length && !plan.anchors.some((i) => isRoadType(this.type[i]))) return failed;
     for (const { tool, indices } of plan.actions) {
       if (!isZone(tool) && ![1, 5, 6, 7, 8, 9].includes(tool)) return failed;
-      const q = this.quote(tool, indices);
+      const defaultSize = sizesFor(tool)[0];
+      const q =
+        defaultSize > 1 ? this.quote(tool, [indices[0]], defaultSize) : this.quote(tool, indices);
       if (q.error || q.tiles.length !== indices.length) return failed;
+      if (defaultSize > 1 && q.tiles.some((t, k) => indices[k] !== t)) return failed;
       cost += q.cost;
       for (const i of indices) {
         if (
@@ -2087,10 +2246,14 @@ export class City {
       return { ...failed, error: 'Not enough funds left after the city reserve.' };
     const tiles = [...seen];
     const changes = tiles.map((idx) => captureTile(this, idx));
-    for (const { tool, indices } of plan.actions)
-      for (const i of indices) {
+    for (const { tool, indices } of plan.actions) {
+      const defaultSize = sizesFor(tool)[0];
+      for (let k = 0; k < indices.length; k++) {
+        const i = indices[k];
         this._placeSurface(i, tool);
+        if (defaultSize > 1) this.site[i] = siteCode(defaultSize, k);
       }
+    }
     this.money -= cost;
     this._undoStack.push({ cost, changes });
     if (this._undoStack.length > MAX_UNDO) this._undoStack.shift();

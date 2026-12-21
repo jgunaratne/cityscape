@@ -80,7 +80,7 @@ export function updateSkyline(
   data.set(terrain);
   for (let i = 0; i < N * N; i++) {
     const t = city.type[i];
-    if (t === 1 || (t >= 12 && t <= 14)) data.set([46, 51, 63, 1], i * 4);
+    if (t === 1 || (t >= 12 && t <= 14) || t === 47) data.set([46, 51, 63, 1], i * 4);
     if (t === 26) data.set([231, 191, 137, 1], i * 4);
   }
   for (const key of [

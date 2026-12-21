@@ -17,7 +17,7 @@ function district() {
     [TILE.SCHOOL, i + 6],
     [TILE.HOSPITAL, i - 4],
     [TILE.FIRE, i - 3 * N],
-    [TILE.POLICE, i + 7 + N],
+    [TILE.POLICE, i + 4 + 2 * N],
     [TILE.COAL, i + 2 * N],
   ])
     assert.equal(city.build(t, [j]).error, '');

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { hash } from '../../shared/world.ts';
 import type { RecipeBuilder, TreeFn } from '../types.ts';
+import { drawMonument } from './monuments.ts';
 
 interface CivicFrame {
   b: RecipeBuilder;
@@ -1158,6 +1159,21 @@ function zoo(f: CivicFrame): void {
       f.box(qx, 0.044, qz - 0.51 * u, 1.0 * u, 0.032, 0.02, CEDAR);
     }
     f.add('lamp', 0, 0.165, 0, 0.036, 0.036, 0.036, 0xb5f8ff);
+    if (size >= 5) {
+      // Extra wildlife, shade trees, and a visitor cafe pavilion for 5x5 / 6x6 zoos.
+      drawGiraffe(f, nwX - 0.3 * u, nwZ + 0.02 * u, 1.1, true);
+      drawElephant(f, neX - 0.22 * u, neZ - 0.22 * u, 0.95, 0.5, true);
+      drawPenguin(f, seX + 0.04 * u, 0.08, seZ - 0.22 * u, -0.9);
+      drawFlamingo(f, swX - 0.04 * u, 0.038, swZ + 0.2 * u, 0.2);
+      // North visitor pavilion / cafe
+      f.add('wood', 0, 0.12, -1.28 * u, 0.44 * u, 0.18, 0.22 * u, CREAM);
+      f.add('gable', 0, 0.26, -1.28 * u, 0.5 * u, 0.11, 0.28 * u, 0x2f7d6d);
+      for (const s of [-1, 1]) {
+        f.tree(s * 1.34 * u, -0.45 * u, 0.52, 41 + s * 7);
+        f.tree(s * 1.34 * u, 0.45 * u, 0.48, 59 + s * 5);
+        f.tree(s * 0.52 * u, -1.34 * u, 0.5, 73 + s * 3);
+      }
+    }
     bench(f, -0.26 * u, 0.22 * u, false);
     bench(f, 0.26 * u, -0.22 * u, false);
     lampPost(f, -0.15 * u, 0.96 * u, 0.15);
@@ -1189,4 +1205,5 @@ export function civic(
   else if (kind === 43) scienceMuseum(f);
   else if (kind === 44) stadium(f);
   else if (kind === 45) zoo(f);
+  else drawMonument(b, x, z, size, kind, lod, tree);
 }

@@ -178,7 +178,7 @@ export class Multiplayer {
         `
         <label for="playerName">Display name</label><input id="playerName" maxlength="20" autocomplete="off">
         <p>Share a copy of your city. Anyone with the invite can build and spend the city budget.</p>
-        <label class="gemini-opt" for="roomGemini"><input type="checkbox" id="roomGemini"> Enable paid Gemini planning</label><div id="roomApproval" hidden></div>
+        <label class="gemini-opt" for="roomGemini"><input type="checkbox" id="roomGemini"> Enable Gemini planning</label><div id="roomApproval" hidden></div>
         <button class="primary" id="host">${icon('UserPlus', 18)} Create room</button>
         <div class="divider">or join a city</div>
         <label for="joinCode">Room code</label><input id="joinCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">
@@ -229,7 +229,7 @@ export class Multiplayer {
     }
     $('planner')!.textContent = s.gemini ? 'Gemini planner enabled' : 'Local AI planner';
     $('botInfo')!.textContent = s.gemini
-      ? 'Nova sends city statistics and build options to Gemini. Each turn can cost money. There is no default turn cap.'
+      ? 'Nova sends city statistics and build options to Gemini. There is no default turn cap.'
       : 'Nova uses local rules. Gemini planning requires an approved host browser.';
     const botBtn = $('bot') as HTMLButtonElement;
     botBtn.disabled = !this.leader;

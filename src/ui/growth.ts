@@ -69,12 +69,12 @@ export class Growth {
     const needs = growthNeeds(this.view.city);
     const resolve = needs
       ? `<div class="repair"><h3>Resolve growth</h3><p>${needs.reason}</p>
-      ${!this.room.state || gated ? `<button class="primary" id="resolveGrowth" aria-describedby="repairCost">${icon('Sparkles', 18)} Ask Gemini to resolve</button><small id="repairCost">One paid request. Review the site and price before building.</small>` : ''}
+      ${!this.room.state || gated ? `<button class="primary" id="resolveGrowth" aria-describedby="repairCost">${icon('Sparkles', 18)} Ask Gemini to resolve</button><small id="repairCost">Review the site and price before building.</small>` : ''}
       <button id="localFix" class="row">Preview a local fix ${icon('ChevronRight', 16)}</button></div>`
       : '';
     const details = this.room.state
-      ? `<p>${gated ? 'Gemini can choose a plan. One preview uses at most one paid API request.' : 'This room uses the local planner.'}</p>`
-      : `<label class="gemini-opt" for="useGemini"><input type="checkbox" id="useGemini"> Use Gemini · one paid request</label><div id="growthApproval" hidden></div>`;
+      ? `<p>${gated ? 'Gemini can choose a plan. One preview uses at most one Gemini request.' : 'This room uses the local planner.'}</p>`
+      : `<label class="gemini-opt" for="useGemini"><input type="checkbox" id="useGemini"> Use Gemini</label><div id="growthApproval" hidden></div>`;
     return [
       'Grow city',
       `<section id="growth">

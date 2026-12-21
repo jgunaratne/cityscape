@@ -101,6 +101,66 @@ export function cottage(
   const flip = t > 0.5 ? 1 : -1;
   const wall = pick(style === 2 ? sandStone : plaster, r);
   const roofCol = pick(roofs, q);
+
+  // ~45% of single-family homes sit on a smaller footprint with a generous lawn/yard.
+  if (s < 0.45) {
+    const hw = 0.3 + r * 0.09;
+    const hd = 0.28 + q * 0.09;
+    const hh = (q > 0.7 ? 0.26 : 0.2) + 0.012 * (level - 1);
+    const hx = x - flip * (0.14 + (t % 0.08));
+    const hz = z - 0.12;
+    b.add('lawn', x, 0.009, z, 0.96, 0.018, 0.96, r > 0.5 ? 0x6ec04d : 0x63b347);
+    b.add('house', hx, hh / 2 + 0.01, hz, hw, hh, hd, wall);
+    b.add(
+      style === 2 ? 'roof' : 'gable',
+      hx,
+      hh + 0.09,
+      hz,
+      hw + 0.07,
+      0.16,
+      hd + 0.07,
+      roofCol,
+    );
+    if (lod === 2) return;
+    if (!lod) {
+      // Eave trim, front door, porch step, and warm porch light
+      b.box(hx, hh + 0.012, hz, hw + 0.055, 0.02, hd + 0.055, white);
+      b.box(hx, 0.075, hz + hd / 2 + 0.008, 0.062, 0.11, 0.018, 0x6b3f35);
+      b.box(hx, 0.024, hz + hd / 2 + 0.055, 0.14, 0.028, 0.09, 0xdcd2be);
+      b.add('lamp', hx + 0.055, 0.115, hz + hd / 2 + 0.02, 0.022, 0.022, 0.022, 0xffe599);
+      if (style === 0 || style === 2) {
+        b.box(hx - flip * hw * 0.26, hh + 0.13, hz - hd * 0.18, 0.048, 0.16, 0.048, 0xc88a70);
+      }
+      // Long garden walkway across the spacious front yard
+      const walkStart = hz + hd / 2 + 0.09;
+      const walkLen = Math.max(0.14, z + 0.46 - walkStart);
+      b.add('paving', hx, 0.019, walkStart + walkLen * 0.5, 0.09, 0.012, walkLen, 0xe8d9b8);
+      // Low white picket / timber fence framing the open yard
+      const fenceCol = t > 0.35 ? 0xf2eee3 : 0xb3875a;
+      b.box(x, 0.042, z - 0.45, 0.9, 0.048, 0.022, fenceCol);
+      b.box(x + flip * 0.45, 0.042, z, 0.022, 0.048, 0.88, fenceCol);
+      b.box(x + flip * 0.2, 0.042, z + 0.45, 0.46, 0.048, 0.022, fenceCol);
+      // Side/backyard feature: sparkling pool, wooden patio deck, or flower garden
+      const yx = x + flip * 0.22;
+      const yz = z + 0.08;
+      if (level >= 3 && q > 0.58) {
+        b.add('paving', yx, 0.02, yz, 0.32, 0.012, 0.42, 0xe6e1d3);
+        b.box(yx, 0.026, yz, 0.22, 0.01, 0.32, 0x3ec6e8);
+      } else if (q > 0.32) {
+        b.add('wood', yx, 0.022, yz + 0.04, 0.28, 0.018, 0.24, 0xc48f5c);
+        b.add('shrub', yx + flip * 0.06, 0.055, yz - 0.22, 0.14, 0.08, 0.12, pick(blooms, r));
+      } else {
+        b.add('shrub', yx, 0.05, yz + 0.12, 0.18, 0.07, 0.12, pick(blooms, q));
+        b.add('shrub', yx - flip * 0.06, 0.05, yz - 0.06, 0.14, 0.07, 0.14, pick(blooms, r));
+      }
+    }
+    if (tree) {
+      tree(b, x + flip * 0.28, z - 0.27, 0.34 + 0.18 * q, r, lod);
+      if (!lod && r > 0.35) tree(b, x - flip * 0.31, z + 0.28, 0.26 + 0.14 * q, q, 0);
+    }
+    return;
+  }
+
   const w = 0.46 + r * 0.14;
   const d = 0.44 + q * 0.14;
   const h = (q > 0.72 ? 0.32 : 0.24) + 0.014 * (level - 1);

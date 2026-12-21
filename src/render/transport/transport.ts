@@ -143,9 +143,31 @@ export function infrastructure(
     if (lod === 0) b.trains?.push([x, z, t]);
     return;
   }
-  part(0, h + 0.046, 0, 1, 0.048, 0.94, asphalt);
-  if (cross) part(0, h + 0.045, 0, 0.93, 0.048, 1, asphalt);
+  const mega = t === 47;
+  part(0, h + 0.046, 0, 1, 0.048, mega ? 1 : 0.94, mega ? 0x384660 : asphalt);
+  if (cross) part(0, h + 0.045, 0, mega ? 0.99 : 0.93, 0.048, 1, mega ? 0x384660 : asphalt);
   if (lod < 2) {
+    if (mega) {
+      for (const side of [-1, 1]) {
+        if (!customSpan && !cross) part(0, h + 0.114, side * 0.482, 1, 0.09, 0.036, 0xced4d5);
+        part(0, h + 0.074, side * 0.452, 1, 0.007, 0.011, white);
+        // 3 dashed dividers per direction -> 4 lanes each way (8 lanes total).
+        for (const lane of [0.145, 0.252, 0.359]) {
+          for (let k = -1; k <= 1; k++)
+            part(k * 0.333, h + 0.074, side * lane, 0.145, 0.008, 0.012, white);
+        }
+        if (!cross) part(0, h + 0.075, side * 0.034, 1, 0.009, 0.012, yellow);
+      }
+      if (!cross) {
+        part(0, h + 0.104, 0, 1, 0.068, 0.04, 0xb8c2ca);
+        if (lod === 0 && (x + z) % 2 === 0) {
+          part(0, h + 0.34, 0, 0.032, 0.44, 0.032, 0x6f7c8a);
+          part(0, h + 0.55, 0, 0.026, 0.024, 0.26, 0x6f7c8a);
+          for (const side of [-1, 1]) part(0, h + 0.535, side * 0.12, 0.045, 0.02, 0.045, 0xe8f4ff);
+        }
+      }
+      return;
+    }
     for (const side of [-1, 1]) {
       if (!customSpan && !cross && (high || bridge || t === 14))
         part(0, h + 0.112, side * 0.454, 1, 0.086, 0.043, 0xced4d5);

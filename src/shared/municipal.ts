@@ -90,6 +90,16 @@ const sources: Record<number, readonly [InfluenceBand, number]> = {
   43: ['education', 10],
   44: ['parks', 8],
   45: ['parks', 9],
+  49: ['parks', 4],
+  52: ['parks', 11],
+  53: ['education', 14],
+  54: ['parks', 12],
+  55: ['parks', 8],
+  57: ['education', 12],
+  58: ['parks', 11],
+  59: ['parks', 11],
+  60: ['parks', 9],
+  61: ['parks', 13],
 };
 const airSources: Record<number, number> = {
   21: 78,

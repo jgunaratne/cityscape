@@ -381,9 +381,9 @@ function drawFreighter(
 
 function seaport(f: LandmarkFrame): void {
   const { size, half, lod } = f;
-  // Concrete quay deck & seawall facing water (+Z)
+  // Concrete quay deck & seawall skirt descending below water on all 4 sides
   f.add('paving', 0, 0.025, 0, size - 0.04, 0.05, size - 0.04, 0xb2b8be);
-  f.box(0, -0.1, half - 0.05, size - 0.04, 0.25, 0.12, 0x7e8790);
+  f.box(0, -0.14, 0, size - 0.06, 0.28, size - 0.06, 0x7e8790);
   f.add('asphalt', 0, 0.052, -half + 0.18, size - 0.08, 0.008, 0.26, ASPHALT);
 
   // Quay rail & edge safety striping
@@ -393,54 +393,106 @@ function seaport(f: LandmarkFrame): void {
     f.box(0, 0.053, half - 0.04, size - 0.08, 0.008, 0.036, GOLD);
   }
 
-  // Piers jutting slightly over water edge & moored container freighter
-  const pierXs = size === 3 ? [-half + 0.24, half - 0.24] : [-half + 0.22];
+  // Piers jutting slightly over water edge & moored container freighter(s)
+  const pierXs =
+    size >= 6
+      ? [-half + 0.28, 0, half - 0.28]
+      : size >= 3
+        ? [-half + 0.24, half - 0.24]
+        : [-half + 0.22];
   for (const px of pierXs) {
-    f.add('wood', px, 0.005, half + 0.28, 0.24, 0.036, 0.58, CEDAR);
+    f.add('wood', px, 0.005, half + 0.28, 0.26, 0.036, 0.62, CEDAR);
     if (lod < 2) {
-      for (const dz of [half + 0.18, half + 0.5]) {
+      for (const dz of [half + 0.18, half + 0.52]) {
         for (const dx of [-0.09, 0.09]) {
           f.add('cylinder', px + dx, -0.16, dz, 0.036, 0.34, 0.036, 0x674329);
         }
       }
-      if (lod === 0) f.add('lamp', px, 0.075, half + 0.54, 0.034, 0.034, 0.034, GLOW);
+      if (lod === 0) f.add('lamp', px, 0.075, half + 0.56, 0.034, 0.034, 0.034, GLOW);
     }
   }
-  drawFreighter(
-    f,
-    size === 3 ? 0.04 : 0.14,
-    half + 0.36,
-    size === 3 ? 2.02 : 1.36,
-    size === 3 ? 0.44 : 0.38,
-  );
+  if (size >= 6) {
+    drawFreighter(f, -1.35, half + 0.42, 2.35, 0.52);
+    drawFreighter(f, 1.38, half + 0.4, 2.15, 0.48);
+  } else if (size >= 4) {
+    drawFreighter(f, 0.0, half + 0.4, 2.95, 0.5);
+  } else {
+    drawFreighter(
+      f,
+      size === 3 ? 0.04 : 0.14,
+      half + 0.36,
+      size === 3 ? 2.02 : 1.36,
+      size === 3 ? 0.44 : 0.38,
+    );
+  }
 
   // Ship-to-shore container gantry cranes
-  if (size === 3) {
+  if (size >= 6) {
+    for (const [cx, col] of [
+      [-1.95, RED],
+      [-0.78, 0xdf6428],
+      [0.78, RED],
+      [1.95, 0x2a7fb8],
+    ] as const) {
+      drawGantryCrane(f, cx, half, 1.18, 0.6, 0.82, col);
+    }
+  } else if (size >= 4) {
+    drawGantryCrane(f, -1.05, half, 1.1, 0.56, 0.76, RED);
+    drawGantryCrane(f, 0.0, half, 1.1, 0.56, 0.76, 0xdf6428);
+    drawGantryCrane(f, 1.05, half, 1.1, 0.56, 0.76, RED);
+  } else if (size === 3) {
     drawGantryCrane(f, -0.44, half, 1.02, 0.54, 0.72, RED);
     drawGantryCrane(f, 0.56, half, 1.02, 0.54, 0.72, 0xdf6428);
   } else {
     drawGantryCrane(f, 0.16, half, 0.9, 0.5, 0.68, RED);
   }
 
-  // Port warehouse, customs control tower & container yard
-  const whX = size === 3 ? -0.78 : -0.46;
-  const whZ = -half + 0.52;
-  f.add('siding', whX, 0.16, whZ, size === 3 ? 1.12 : 0.84, 0.24, 0.42, 0x5c7182);
-  f.add('ironGable', whX, 0.325, whZ, size === 3 ? 1.16 : 0.88, 0.11, 0.46, 0xd4dce2);
+  // Port warehouses along the inland road
+  const whZ = -half + 0.58;
+  if (size >= 6) {
+    for (const wx of [-1.85, -0.25, 1.2]) {
+      f.add('siding', wx, 0.2, whZ, 1.32, 0.3, 0.58, 0x5c7182);
+      f.add('ironGable', wx, 0.41, whZ, 1.38, 0.13, 0.62, 0xd4dce2);
+    }
+  } else if (size >= 4) {
+    for (const wx of [-1.05, 0.35]) {
+      f.add('siding', wx, 0.18, whZ, 1.2, 0.28, 0.52, 0x5c7182);
+      f.add('ironGable', wx, 0.38, whZ, 1.26, 0.12, 0.56, 0xd4dce2);
+    }
+  } else {
+    const whX = size === 3 ? -0.78 : -0.46;
+    f.add('siding', whX, 0.16, -half + 0.52, size === 3 ? 1.12 : 0.84, 0.24, 0.42, 0x5c7182);
+    f.add('ironGable', whX, 0.325, -half + 0.52, size === 3 ? 1.16 : 0.88, 0.11, 0.46, 0xd4dce2);
+  }
 
-  // Harbor control office
-  const ctlX = size === 3 ? 1.12 : 0.68;
-  const ctlZ = -half + 0.44;
-  f.add('house', ctlX, 0.17, ctlZ, 0.32, 0.28, 0.28, WHITE);
-  f.add('glass', ctlX, 0.35, ctlZ, 0.36, 0.09, 0.32, GLASS);
-  f.box(ctlX, 0.405, ctlZ, 0.38, 0.025, 0.34, SLATE);
+  // Harbor control office / tower
+  const ctlX = half - (size >= 4 ? 0.52 : 0.38);
+  const ctlZ = -half + 0.48;
+  const ctlH = size >= 4 ? 0.44 : 0.28;
+  f.add('house', ctlX, 0.03 + ctlH * 0.5, ctlZ, 0.36, ctlH, 0.32, WHITE);
+  f.add('glass', ctlX, 0.03 + ctlH + 0.055, ctlZ, 0.42, 0.11, 0.36, GLASS);
+  f.box(ctlX, 0.03 + ctlH + 0.12, ctlZ, 0.44, 0.03, 0.38, SLATE);
   if (lod === 0) {
-    f.rod(ctlX, 0.42, ctlZ, ctlX, 0.56, ctlZ, 0.014, DARK_STEEL);
-    f.add('lamp', ctlX, 0.575, ctlZ, 0.026, 0.026, 0.026, RED);
+    f.rod(ctlX, 0.03 + ctlH + 0.14, ctlZ, ctlX, 0.03 + ctlH + 0.32, ctlZ, 0.014, DARK_STEEL);
+    f.add('lamp', ctlX, 0.03 + ctlH + 0.34, ctlZ, 0.028, 0.028, 0.028, RED);
   }
 
   // Container stacks in the inland yard
-  if (size === 3) {
+  if (size >= 6) {
+    let seed = 17;
+    for (const cz of [-1.25, -0.25, 0.75, 1.55]) {
+      for (const cx of [-1.85, -0.62, 0.62, 1.85]) {
+        drawContainerStack(f, cx, cz, 3, 2, cz < 0 ? 3 : 2, (seed += 13));
+      }
+    }
+  } else if (size >= 4) {
+    drawContainerStack(f, -1.05, -0.42, 3, 2, 3, 19);
+    drawContainerStack(f, 0.15, -0.42, 3, 2, 3, 31);
+    drawContainerStack(f, 1.15, -0.42, 2, 2, 2, 43);
+    drawContainerStack(f, -1.05, 0.48, 3, 2, 2, 53);
+    drawContainerStack(f, 0.15, 0.48, 3, 2, 3, 67);
+    drawContainerStack(f, 1.15, 0.48, 2, 2, 2, 79);
+  } else if (size === 3) {
     drawContainerStack(f, 0.38, -0.42, 3, 3, 3, 19);
     drawContainerStack(f, -0.68, 0.14, 3, 2, 2, 37);
     drawContainerStack(f, 0.52, 0.18, 2, 2, 2, 53);
@@ -454,7 +506,8 @@ function seaport(f: LandmarkFrame): void {
       f.add('cylinder', bx, 0.075, half - 0.05, 0.028, 0.05, 0.028, GOLD);
     }
     drawForklift(f, -0.05, -0.35, 0.4, true);
-    if (size === 3) drawForklift(f, 0.96, 0.12, -1.2, false);
+    if (size >= 3) drawForklift(f, 0.96, 0.12, -1.2, false);
+    if (size >= 6) drawForklift(f, -1.25, 0.22, 0.8, true);
   }
 }
 
@@ -613,17 +666,24 @@ function internationalAirport(f: LandmarkFrame): void {
     f.box(x, 0.595, front, 0.68, 0.09, 0.73, TRIM);
     f.add('glass', x, 0.18, front + 0.63, 0.14, 0.16, 0.55, GLASS);
     f.box(x, 0.27, front + 0.63, 0.17, 0.03, 0.56, WHITE);
-    if (k % 3 !== 1 || size === 8) drawJet(f, x, front + 1.52, Math.PI / 2, CONTAINERS[k], 0.84);
+    if (k % 3 !== 1 || size >= 8)
+      drawJet(f, x, front + 1.52, Math.PI / 2, CONTAINERS[k % CONTAINERS.length], 0.84);
     if (lod < 2) {
       f.box(x, 0.05, front + 2.18, 0.02, 0.009, 0.55, GOLD);
       f.add('light', x, 0.31, front + 0.461, 0.64, 0.041, 0.02, GLOW);
       f.box(x + 0.32, 0.08, front + 0.95, 0.125, 0.09, 0.245, 0xffad33);
     }
   }
-  if (size === 8) {
+  if (size >= 8) {
     f.add('asphalt', -0.3, 0.04, 0.23, size - 1.3, 0.018, 0.36, SLATE);
     f.box(-0.3, 0.054, 0.23, size - 1.4, 0.014, 0.023, GOLD);
     drawJet(f, 1.32, 0.23, Math.PI, 0x735bc0, 1.07);
+  }
+  if (size >= 10) {
+    // Second parallel runway and extra widebody jet for 10x10 international hubs.
+    strip(runway - 2.35);
+    drawJet(f, h * 0.24, runway - 2.35, Math.PI, 0x1e78c8, 1.38);
+    drawJet(f, -2.15, 0.23, 0, 0x1f9d78, 1.12);
   }
   drawJet(f, -h * 0.36, runway, 0, RED, 1.33);
   drawJet(f, h * 0.42, taxi, Math.PI, TEAL, 0.92);

@@ -92,6 +92,7 @@ export function encodeCity(city: City, rng: number): string {
     over: encodeRle(city.over),
     bus: encodeRle(city.bus),
     under: encodeRle(city.under),
+    pipe: encodeRle(city.pipe),
     dir: encodeRle(city.dir),
     bridgeStyle: encodeRle(city.bridgeStyle),
     upperBridgeStyle: encodeRle(city.upperBridgeStyle),
@@ -191,7 +192,9 @@ export function decodeCity(
       'viaduct',
     );
   if (data.v === 3 && data.fast !== undefined)
-    decodeLayerRle(data.fast, city.fast, (v: number) => v === 0 || v === 1, 'fast');
+    decodeLayerRle(data.fast, city.fast, (v: number) => v >= 0 && v <= 2, 'fast');
+  if (data.v === 3 && data.pipe !== undefined)
+    decodeLayerRle(data.pipe, city.pipe, (v: number) => v === 0 || v === 1, 'pipe');
   if (data.v === 3 && data.bridgeStyle !== undefined)
     decodeLayerRle(
       data.bridgeStyle,
@@ -207,7 +210,7 @@ export function decodeCity(
       'upperBridgeStyle',
     );
   if (data.v === 3) {
-    decodeLayerRle(data.site, city.site, (v: number) => v >= 0 && v <= 129, 'site');
+    decodeLayerRle(data.site, city.site, (v: number) => v >= 0 && v <= 254, 'site');
     validateSites(city);
   }
   if (data.v >= 2) {

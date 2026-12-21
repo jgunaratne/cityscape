@@ -271,8 +271,8 @@ test('Retains parks and schools when feasible, and varies neighborhoods spatiall
   assert.ok(countByTool(plan, TILE.PARK) >= 4, 'Expected parks retained across 4-block district');
   assert.equal(
     countByTool(plan, TILE.SCHOOL),
-    1,
-    'Expected school retained when pop >= 6500 & net > 150',
+    4,
+    'Expected 4-tile (2x2) school retained when pop >= 6500 & net > 150',
   );
 
   // Verify the 4 blocks are not identical stamps and include multiple density tiers.

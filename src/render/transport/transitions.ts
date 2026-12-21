@@ -13,14 +13,15 @@ export interface TaperJoin {
 // from neighboring streets, so undoing or upgrading a link never leaves a stub.
 export function taperAt(city: TransportGrid, i: number, along: boolean): TaperJoin | null {
   const kind = city.type[i];
-  if (kind !== 13 && kind !== 14) return null;
+  if (kind !== 13 && kind !== 14 && kind !== 47) return null;
   const x = i % N,
     z = Math.floor(i / N);
   if (city.crossing?.[i] || terrainOf(city).water(x, z)) return null;
   const delta = along ? 1 : N;
   const prev = along && x === 0 ? 0 : city.type[i - delta];
   const next = along && x === N - 1 ? 0 : city.type[i + delta];
-  const joins = (t: number): boolean => t === 1 || (kind === 14 && t === 13);
+  const joins = (t: number): boolean =>
+    t === 1 || ((kind === 14 || kind === 47) && t === 13) || (kind === 47 && t === 14);
   if (!joins(prev) && !joins(next)) return null;
   if (
     along

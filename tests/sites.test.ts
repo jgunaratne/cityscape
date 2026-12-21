@@ -38,23 +38,25 @@ test('Campuses are atomic even across chunk edges; shore facilities face the wat
   c.money = 100000;
   c.peak = 25000;
   for (const kind of [8, 9, 25, 27, 28]) {
-    const site = c.build(kind, plot, 3);
+    const size = kind === 8 ? 2 : 3;
+    const site = c.build(kind, plot, size);
     assert.equal(site.error, '');
-    assert.equal(site.tiles.length, 9);
+    assert.equal(site.tiles.length, size * size);
     assert.ok(c.build(2, plot + N + 1).error);
     assert.ok(c.quote(8, at(159, 100), 2).error);
     const stored = City.load(c.save());
     assert.deepEqual(stored.stats, c.stats);
     const b = makeChunk(c, 72, 56, 0) as unknown as { data: Record<string, unknown> };
     assert.ok(b.data.box);
-    c.build(0, plot + 2 * N + 2);
+    c.build(0, plot + (size - 1) * N + (size - 1));
     assert.ok(site.tiles.every((i) => !c.type[i]));
   }
   for (const kind of [23, 26]) {
-    assert.ok(c.build(kind, plot, 2).error);
-    const coast = at(72, 82);
-    assert.equal(shoreDirection(coast, 2), 1);
-    assert.equal(c.build(kind, coast, 2).error, '');
+    const sz = kind === 23 ? 4 : 2;
+    assert.ok(c.build(kind, plot, sz).error);
+    const coast = kind === 23 ? at(72, 80) : at(72, 82);
+    assert.equal(shoreDirection(coast, sz), 1);
+    assert.equal(c.build(kind, coast, sz).error, '');
     assert.equal(kind === 23 ? c.stats.seaports : c.stats.beaches, 1);
     c.undo();
   }
@@ -106,8 +108,8 @@ test('Vacant zones accept road and rail directly, with undo restoring developmen
   }
 });
 
-test('Regional and international airports occupy 36 and 64 lots, with atomic demolition', () => {
-  for (const size of [6, 8]) {
+test('Regional and international airports occupy 64 and 100 lots, with atomic demolition', () => {
+  for (const size of [8, 10]) {
     const c = new City(false);
     const r = c.build(TILE.AIRPORT, plot, size);
     assert.equal(r.error, '');

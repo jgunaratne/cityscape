@@ -147,10 +147,10 @@ const PROFILES: Record<GeographyId, ExampleProfile> = {
     ],
     densityScale: { highR: 13, medR: 28 },
     targets: {
-      seaport: [100, 112, 3],
+      seaport: [100, 112, 4],
       shipping: [106, 112, 3],
       beach: [120, 130, 3],
-      airport: [134, 106, 6],
+      airport: [134, 106, 8],
       nuclear: [
         [26, 60, 4],
         [136, 56, 4],
@@ -254,10 +254,10 @@ const PROFILES: Record<GeographyId, ExampleProfile> = {
     ],
     densityScale: { highR: 13, medR: 25 },
     targets: {
-      seaport: [122, 82, 3],
+      seaport: [122, 82, 4],
       shipping: [125, 86, 3],
       beach: [39, 86, 3],
-      airport: [134, 108, 6],
+      airport: [134, 108, 8],
       nuclear: [
         [136, 122, 4],
         [60, 18, 4],
@@ -346,10 +346,10 @@ const PROFILES: Record<GeographyId, ExampleProfile> = {
     ],
     densityScale: { highR: 12, medR: 24 },
     targets: {
-      seaport: [69, 97, 3],
+      seaport: [69, 97, 4],
       shipping: [73, 106, 3],
       beach: [46, 98, 2],
-      airport: [74, 124, 6],
+      airport: [74, 124, 8],
       nuclear: [
         [96, 30, 4],
         [142, 114, 4],
@@ -442,10 +442,10 @@ const PROFILES: Record<GeographyId, ExampleProfile> = {
     ],
     densityScale: { highR: 11, medR: 28 },
     targets: {
-      seaport: [72, 130, 3],
+      seaport: [72, 130, 4],
       shipping: [88, 124, 3],
       beach: [26, 62, 3],
-      airport: [48, 98, 6],
+      airport: [48, 98, 8],
       nuclear: [
         [128, 106, 4],
         [128, 52, 4],
@@ -502,7 +502,7 @@ const PROFILES: Record<GeographyId, ExampleProfile> = {
 };
 
 function isDryFlat(terrain: Terrain, x: number, z: number): boolean {
-  return inBounds(x, z) && !terrain.water(x, z) && !terrain.rugged(x, z);
+  return inBounds(x, z) && !terrain.water(x, z) && terrain.terrainName(x, z) === 'Plain';
 }
 
 function setRoadTile(city: City, x: number, z: number, tool: number, dir = 0): void {
@@ -544,9 +544,11 @@ function layRoadSegment(
   let k = 0;
   while (k < pts.length) {
     const [x, z] = pts[k];
-    if (!inBounds(x, z) || terrain.rugged(x, z)) {
-      k++;
-      continue;
+    if (!inBounds(x, z) || terrain.terrainName(x, z) !== 'Plain') {
+      if (!inBounds(x, z) || !terrain.water(x, z)) {
+        k++;
+        continue;
+      }
     }
     if (!terrain.water(x, z)) {
       setRoadTile(city, x, z, tool);
@@ -689,7 +691,7 @@ function placeElevatedFreeway(city: City, spec: ElevatedFreewaySpec | null | und
   }
   for (let p = start; p <= end; p++) {
     const [x, z] = at(p);
-    if (terrain.rugged(x, z)) return;
+    if (!terrain.water(x, z) && terrain.terrainName(x, z) !== 'Plain') return;
   }
   // Clear perpendicular street connections on ramp endpoints & targets so freewayLink attaches
   for (const p of [start - 1, start, start + 1, end - 1, end, end + 1]) {
@@ -797,9 +799,11 @@ function layExpressRail(city: City, x1: number, z1: number, x2: number, z2: numb
   let k = 0;
   while (k < pts.length) {
     const [x, z] = pts[k];
-    if (!inBounds(x, z) || terrain.rugged(x, z)) {
-      k++;
-      continue;
+    if (!inBounds(x, z) || terrain.terrainName(x, z) !== 'Plain') {
+      if (!inBounds(x, z) || !terrain.water(x, z)) {
+        k++;
+        continue;
+      }
     }
     const i = idx(x, z);
     if (terrain.water(x, z)) {
@@ -856,7 +860,8 @@ function layElevatedRail(city: City, spec: ElevatedRailSpec | null | undefined):
   for (let p = start; p <= end; p++) {
     const x = axis === 'x' ? p : fixed;
     const z = axis === 'x' ? fixed : p;
-    if (!inBounds(x, z) || terrain.rugged(x, z)) continue;
+    if (!inBounds(x, z) || (!terrain.water(x, z) && terrain.terrainName(x, z) !== 'Plain'))
+      continue;
     const i = idx(x, z);
     if (over[i] || crossing[i]) continue;
     if (type[i] && !isRoadType(type[i]) && type[i] !== TILE.RAIL) continue;
@@ -911,6 +916,7 @@ function placePark(city: City, geo: GeographySpec, reserved: Uint8Array): void {
 
 interface FootprintOptions {
   needShore?: boolean;
+  allowWater?: boolean;
   parkRect?: readonly [number, number, number, number] | null;
   maxR?: number;
 }
@@ -921,7 +927,7 @@ function footprintFits(
   x: number,
   z: number,
   size: number,
-  { needShore = false, parkRect = null }: FootprintOptions = {},
+  { needShore = false, allowWater = false, parkRect = null }: FootprintOptions = {},
 ): boolean {
   const { terrain, type, over, viaduct, under } = city;
   if (x < 1 || z < 1 || x + size > N - 1 || z + size > N - 1) return false;
@@ -930,7 +936,7 @@ function footprintFits(
     for (let dx = 0; dx < size; dx++) {
       const tx = x + dx;
       const tz = z + dz;
-      if (!isDryFlat(terrain, tx, tz)) return false;
+      if (allowWater ? terrain.rugged(tx, tz) : !isDryFlat(terrain, tx, tz)) return false;
       if (parkRect && insideRect(tx, tz, parkRect)) return false;
       const ti = idx(tx, tz);
       if (type[ti] || over[ti] || viaduct[ti] || under[ti] === 20 || reserved[ti]) return false;
@@ -1000,17 +1006,17 @@ function planInstitutions(
     return hit;
   };
 
-  add(TILE.SEAPORT, t.seaport, 3, { needShore: true, parkRect, maxR: 22 });
+  add(TILE.SEAPORT, t.seaport, 4, { needShore: true, allowWater: true, parkRect, maxR: 28 });
   add(TILE.SHIPPING, t.shipping, 3, { parkRect, maxR: 16 });
   add(TILE.BEACH, t.beach, 3, { needShore: true, parkRect, maxR: 24 });
-  add(TILE.AIRPORT, t.airport, 6, { parkRect, maxR: 26 });
+  add(TILE.AIRPORT, t.airport, 8, { parkRect, maxR: 34 });
   for (const nuc of t.nuclear) add(TILE.NUCLEAR, nuc, 4, { parkRect, maxR: 26 });
 
   add(TILE.CITY_HALL, t.cityHall, 2, { parkRect });
   add(TILE.UNIVERSITY, t.university, 3, { parkRect });
   add(TILE.MUSEUM, t.museum, 3, {});
   add(TILE.STADIUM, t.stadium, 4, { parkRect });
-  add(TILE.ZOO, t.zoo, 3, { maxR: 20 });
+  add(TILE.ZOO, t.zoo, 5, { maxR: 28 });
 
   for (const pt of t.hospitals) add(TILE.HOSPITAL, pt, 2, { parkRect });
   for (const pt of t.highSchools) add(TILE.HIGH_SCHOOL, pt, 2, { parkRect });
@@ -1020,7 +1026,7 @@ function planInstitutions(
     const [x, z] = t.civicSafety[k];
     add(TILE.FIRE, [x, z], 2, { parkRect });
     add(TILE.POLICE, [x + 2, z], 2, { parkRect });
-    if (k % 2 === 0) add(TILE.SCHOOL, [x, z + 2], 1, { parkRect });
+    if (k % 2 === 0) add(TILE.SCHOOL, [x, z + 2], 2, { parkRect });
   }
 
   for (const pt of t.transitHubs) add(TILE.TRANSIT, pt, 2, { parkRect });

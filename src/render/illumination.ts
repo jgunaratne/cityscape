@@ -2,7 +2,7 @@ import { isAzure } from '../shared/util.ts';
 import * as T from 'three';
 import { CHUNK } from './models.ts';
 import { sky } from './sky.ts';
-import { N, MID } from '../shared/world.ts';
+import { N, MID, terrainOf } from '../shared/world.ts';
 import { axis, isStreet } from './transport/transport.ts';
 import type { City } from '../shared/sim.ts';
 
@@ -59,7 +59,8 @@ export class StreetLights {
     glows.visible = pools.visible = sky.night.value + sky.dusk.value > 0;
     if (!glows.visible) return;
     const color = new T.Color(),
-      m = new T.Matrix4();
+      m = new T.Matrix4(),
+      elevFn = terrainOf(city).elevation;
     function put(
       mesh: T.InstancedMesh,
       x: number,
@@ -92,10 +93,18 @@ export class StreetLights {
           const off = (x + z) % 2 ? 0.24 : -0.24;
           const u = x + (along ? 0 : off),
             v = z + (along ? off : 0);
-          const color = type === 14 ? 0x9dceff : 0xffab49;
-          put(pools, u, 0.082, v, 1.15, color);
+          const ground = Math.max(0, elevFn(x, z));
+          const color = type === 14 || type === 47 ? 0x9dceff : 0xffab49;
+          put(pools, u, ground + 0.082, v, 1.15, color);
           if ((x + z) % 3 === 0)
-            put(glows, x + (along ? 0 : 0.315), 0.407, z + (along ? 0.315 : 0), 0.37, color);
+            put(
+              glows,
+              x + (along ? 0 : 0.315),
+              ground + 0.407,
+              z + (along ? 0.315 : 0),
+              0.37,
+              color,
+            );
           if (
             isAzure(city) &&
             chunk.azureBridge &&

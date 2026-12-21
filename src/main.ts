@@ -208,6 +208,19 @@ function renderMusic(): void {
   byId('musicPercent').textContent = music.muted ? 'Off' : amount + '%';
 }
 renderMusic();
+// Start the soundtrack automatically on load; if the browser blocks unmuted
+// autoplay before interaction, start quietly on the first pointer/key gesture.
+void music.autoplay().then((started) => {
+  if (started || music.enabled || music.userToggled) return;
+  const startOnGesture = (e: Event): void => {
+    window.removeEventListener('pointerdown', startOnGesture);
+    window.removeEventListener('keydown', startOnGesture);
+    if (e.target instanceof Element && e.target.closest('#music, #scorePlay')) return;
+    if (!music.enabled && !music.userToggled) void music.toggle();
+  };
+  window.addEventListener('pointerdown', startOnGesture, { passive: true });
+  window.addEventListener('keydown', startOnGesture);
+});
 function lighting(mode: string): void {
   view.setLighting(mode);
   music.followLight(view.lighting);
@@ -653,15 +666,16 @@ function shapeControls(): string {
   <button id="flipPath" ${!bend ? 'disabled' : ''} title="Flip curve (F)" aria-label="Flip curve">${icon('FlipHorizontal2', 16)}</button></div>`;
 }
 const shelves: readonly (readonly [string, readonly number[]])[] = [
-  ['Education', [8, 27, 28, 42]],
-  ['Civic', [38, 39, 40, 41]],
-  ['Attractions', [43, 44, 45]],
-  ['Transport', [23, 24, 25, 9]],
+  ['Education', [8, 27, 28, 42, 57]],
+  ['Civic', [38, 39, 40, 41, 55]],
+  ['Attractions', [43, 44, 45, 52, 54]],
+  ['Monuments', [58, 59, 60, 61]],
+  ['Transport', [23, 24, 25, 9, 53]],
 ];
 const serviceTools = shelves.flatMap((row) => row[1]);
-const utilityTools = [6, 7, 21, 22];
-const roadTools = [1, 12, 13, 14, 15],
-  transitTools = [16, 17, 36, 46, 18, 19, 20, 37];
+const utilityTools = [6, 56, 21, 22, 7, 50, 51];
+const roadTools = [1, 12, 13, 14, 47, 15],
+  transitTools = [16, 17, 36, 62, 46, 18, 19, 20, 37];
 function renderBrush(): void {
   const el = byId('brush');
   const focused = el.contains(document.activeElement) ? document.activeElement : null;
@@ -697,7 +711,7 @@ function renderBrush(): void {
     1: roadTools,
     16: transitTools,
     ...densities,
-    5: [5, 26],
+    5: [5, 49, 26, 48],
     6: utilityTools,
     8: shelves.find((row) => row[1].includes(activeTool))?.[1],
   };
@@ -752,6 +766,9 @@ function select(k: number | null): void {
   if (k !== null && transitTools.includes(k)) {
     if (layerBefore === null) layerBefore = view.layer || '';
     view.layers('transit');
+  } else if (k === 51 || k === 50) {
+    if (layerBefore === null) layerBefore = view.layer || '';
+    view.layers('water');
   } else if (layerBefore !== null) {
     view.layers(layerBefore);
     layerBefore = null;
@@ -799,7 +816,16 @@ function build(target: number, indices: number[]): void {
     update();
     effects.play(target);
     if (style && !result.cost) notify(`Bridge updated · ${BRIDGE_STYLES[style]}`);
-    else if (upgrading) notify(`Road upgraded to ${TOOLS[target].name} · −${cash(result.cost)}`);
+    else if (
+      (isRoadType(target) || target === 15) &&
+      result.tiles.some((i) => {
+        const x = i % N,
+          z = (i / N) | 0;
+        return x === 0 || x === N - 1 || z === 0 || z === N - 1;
+      })
+    ) {
+      notify('Neighbor road connected at map border · Regional trade active! Open Regions to link cities.');
+    } else if (upgrading) notify(`Road upgraded to ${TOOLS[target].name} · −${cash(result.cost)}`);
     else if (isZone(target)) {
       const blocked = result.tiles.find((i) => city.constructionBlocker(i));
       const message =

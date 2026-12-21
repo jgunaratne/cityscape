@@ -46,6 +46,17 @@ export function railDetail(
     return;
   }
   if (!city.fast?.[i] || city.crossing?.[i] || city.over?.[i] || city.type[i] === 18) return;
+  if (city.fast[i] === 2) {
+    // Sleek raised Maglev concrete guideway with glowing superconducting induction strips.
+    part(0, 0.095, 0, 1.0, 0.085, 0.62, 0xe4ebf0);
+    part(0, 0.145, 0, 1.0, 0.032, 0.18, 0x3b4d61);
+    part(0, 0.164, 0, 0.98, 0.014, 0.075, 0x00e5ff, 'light');
+    for (const side of [-1, 1]) {
+      part(0, 0.155, side * 0.285, 1.0, 0.075, 0.055, 0xc9d5df);
+      if (!lod) part(0, 0.172, side * 0.252, 0.96, 0.018, 0.022, 0x38d9ff, 'light');
+    }
+    return;
+  }
   for (const side of [-1, 1]) part(0, 0.106, side * 0.295, 0.975, 0.03, 0.042, 0x14bdca);
   if ((x + z) % 2 || lod) return;
   part(0, 0.32, -0.323, 0.03, 0.58, 0.03, 0x485c70);

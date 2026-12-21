@@ -23,12 +23,24 @@ import type { City } from '../shared/sim.ts';
 import type { RecipeBuilder, RecipePitch } from './types.ts';
 import { drawTaper } from './transport/transitions.ts';
 import { powerPlant } from './buildings/plants.ts';
-import { surface } from './surfaces.ts';
+import { houseboat, vacantMooring } from './buildings/houseboat.ts';
+import { pier } from './buildings/pier.ts';
+import { drawGradedRoad, drawHillTunnel, isHillTunnel } from './transport/gradedRoad.ts';
+import { drawFreewayOnramps } from './transport/onramp.ts';
+import { surface, texturedSolid } from './surfaces.ts';
 import { facade } from './materials.ts';
 import { N, MID, hash, terrainOf } from '../shared/world.ts';
 import { drawBend, sampleBend } from './transport/curves.ts';
 import { railNeighbors } from './transport/routes.ts';
-import { infrastructure, isStreet, isRail, stop, subway, overpass } from './transport/transport.ts';
+import {
+  axis,
+  infrastructure,
+  isStreet,
+  isRail,
+  stop,
+  subway,
+  overpass,
+} from './transport/transport.ts';
 import { cottage, factory, park, sidewalkAccent, tower } from './buildings/architecture.ts';
 import { reservesShore, waterfront } from './waterfront.ts';
 
@@ -66,10 +78,10 @@ function makePrism(tris: readonly PrismTriangle[]): T.BufferGeometry {
 }
 
 const box = new T.BoxGeometry(),
-  solid = new T.MeshLambertMaterial();
-const round = new T.CylinderGeometry(0.5, 0.5, 1, 24);
-const rounded = new RoundedBoxGeometry(1, 1, 1, 2, 0.014);
-const curvedWall = roundFacade(44);
+  solid = texturedSolid();
+const round = new T.CylinderGeometry(0.5, 0.5, 1, 36);
+const rounded = new RoundedBoxGeometry(1, 1, 1, 3, 0.018);
+const curvedWall = roundFacade(64);
 const roof = new T.CylinderGeometry(0.001, 0.71, 1, 4, 1, false, Math.PI / 4);
 const gable = makePrism([
   // Front slope (+Z, +Y)
@@ -99,12 +111,19 @@ const wedge = makePrism([
   [0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5],
   [-0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5],
 ]);
-const dome = new T.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+const dome = new T.SphereGeometry(0.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
 dome.scale(1, 2, 1);
 dome.translate(0, -0.5, 0);
 const ico1 = new T.IcosahedronGeometry(0.5, 1);
+const ico2 = new T.IcosahedronGeometry(0.5, 2);
 const lightMat = new T.MeshBasicMaterial();
 const lampMat = new T.MeshBasicMaterial();
+const tunnelGhostMat = new T.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0.46,
+  depthTest: false,
+  depthWrite: false,
+});
 
 const shingles = surface('shingles'),
   leaves = surface('leaves'),
@@ -120,13 +139,13 @@ const shapes: Record<string, [T.BufferGeometry, T.Material]> = {
   siding: [box, metal],
   sawtooth: [wedge, metal],
   ironGable: [gable, metal],
-  crown: [ico1, leaves],
-  bush: [new T.IcosahedronGeometry(0.5, 0), leaves],
-  pine: [new T.ConeGeometry(0.5, 1, 9), leaves],
+  crown: [ico2, leaves],
+  bush: [ico1, leaves],
+  pine: [new T.ConeGeometry(0.5, 1, 16), leaves],
   box: [box, solid],
   cylinder: [round, solid],
-  cylinderFar: [new T.CylinderGeometry(0.5, 0.5, 1, 10), solid],
-  cone: [new T.ConeGeometry(0.5, 1, 9), solid],
+  cylinderFar: [new T.CylinderGeometry(0.5, 0.5, 1, 14), solid],
+  cone: [new T.ConeGeometry(0.5, 1, 18), solid],
   house: [box, houseMat],
   glass: [box, glassMat],
   ...Object.fromEntries(Object.entries(towerShapes).map(([key, mesh]) => [key, [mesh, glassMat]])),
@@ -138,10 +157,11 @@ const shapes: Record<string, [T.BufferGeometry, T.Material]> = {
   gable: [gable, shingles],
   wedge: [wedge, solid],
   dome: [dome, solid],
-  leaf: [ico1, solid],
-  shrub: [new T.IcosahedronGeometry(0.5, 0), solid],
+  leaf: [ico2, leaves],
+  shrub: [ico1, leaves],
   light: [box, lightMat],
   lamp: [ico1, lampMat],
+  tunnelGhost: [box, tunnelGhostMat],
 };
 const temp = new T.Object3D(),
   ink = new T.Color(),
@@ -253,8 +273,9 @@ export class Batches {
         }
         mesh = new T.InstancedMesh(geo, material, Math.ceil(count * 1.2));
         mesh.setColorAt(0, ink);
-        const lit = key === 'light' || key === 'lamp';
+        const lit = key === 'light' || key === 'lamp' || key === 'tunnelGhost';
         mesh.castShadow = mesh.receiveShadow = !lit;
+        if (key === 'tunnelGhost') mesh.renderOrder = 3;
         mesh.frustumCulled = false;
         this.meshes[key] = mesh;
         this.scene.add(mesh);
@@ -280,16 +301,22 @@ export class Batches {
 }
 
 function tree(b: RecipeBuilder, x: number, z: number, s: number, r: number, lod: number): void {
-  if (lod === 0) b.box(x, s * 0.24, z, 0.087 * s, 0.46 * s, 0.087 * s, 0x75533a);
+  if (lod === 0) b.add('cylinderFar', x, s * 0.24, z, 0.095 * s, 0.48 * s, 0.095 * s, 0x6f4d35);
   if (r < 0.37) {
     const c = r < 0.19 ? 0x227350 : 0x268860;
-    b.add('pine', x, s * 0.58, z, s * 0.64, s * 1.08, s * 0.64, c);
-    if (!lod) b.add('pine', x, s * 0.88, z, s * 0.53, s * 0.8, s * 0.53, 0x399955);
+    b.add('pine', x, s * 0.54, z, s * 0.68, s * 0.92, s * 0.68, c);
+    if (!lod) {
+      b.add('pine', x, s * 0.84, z, s * 0.54, s * 0.76, s * 0.54, 0x319052);
+      b.add('pine', x, s * 1.12, z, s * 0.36, s * 0.56, s * 0.36, 0x44a85c);
+    }
   } else {
     const color = pick(grass, (r * 13) % 1);
     b.add(lod ? 'bush' : 'crown', x, s * 0.6, z, s * 0.88, s * 1.02, s * 0.83, color, r * 6);
-    if (!lod && r > 0.65)
-      b.add('bush', x - s * 0.19, s * 0.73, z + s * 0.12, s * 0.67, s * 0.73, s * 0.69, 0x85be3e);
+    if (!lod) {
+      if (r > 0.5)
+        b.add('bush', x - s * 0.19, s * 0.73, z + s * 0.12, s * 0.67, s * 0.73, s * 0.69, 0x85be3e);
+      b.add('bush', x + s * 0.18, s * 0.56, z - s * 0.14, s * 0.56, s * 0.62, s * 0.58, color);
+    }
   }
 }
 
@@ -496,7 +523,7 @@ const vacantTints: Record<number, number> = {
   2: 0x40dd80,
   3: 0x46baf5,
   4: 0xf4bb37,
-  33: 0xc980ff,
+  33: 0xbba5cb,
 };
 
 function vacantLot(
@@ -529,6 +556,35 @@ function vacantLot(
 }
 
 export const CHUNK = 8;
+function hillPad(
+  b: Recipe,
+  elevFn: (x: number, z: number) => number,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+  topY: number,
+  color = 0x9aa4ae,
+): void {
+  if (topY <= 0.04) return;
+  const hw = w * 0.5,
+    hd = d * 0.5;
+  let minH = topY;
+  for (const dx of [-hw, 0, hw]) {
+    for (const dz of [-hd, 0, hd]) {
+      const h = Math.max(0, elevFn(cx + dx, cz + dz));
+      if (h < minH) minH = h;
+    }
+  }
+  const bottom = Math.max(-0.15, minH - 0.25);
+  const height = topY - bottom + 0.015;
+  if (height <= 0.01) return;
+  const prev = b.lift;
+  b.lift = 0;
+  b.box(cx, bottom + height * 0.5, cz, w + 0.04, height, d + 0.04, color);
+  b.lift = prev;
+}
+
 export function makeChunk(
   city: City,
   x0: number,
@@ -550,6 +606,7 @@ export function makeChunk(
         lv = city.level[i],
         r = hash(x, z, 2),
         q = hash(x, z, 3);
+      const ground = Math.max(0, elevFn(x, z));
       const bridge = layout.bridges[i];
       if (bridge === AZURE_SPAN) b.azureBridge = true;
       const span = spanInfo(bridge);
@@ -567,6 +624,7 @@ export function makeChunk(
           lod,
         );
       const customSurface = Boolean(span && !city.over[i] && !city.viaduct[i]);
+      b.lift = ground;
       if (city.viaduct[i]) {
         drawViaduct(b, city, x, z, i, lod);
         if (!lod) b.trains.push([x, z, 46]);
@@ -575,22 +633,41 @@ export function makeChunk(
         if (!drawJunction(b, city, x, z, i, true, lod) && !freewayRamp(b, city, x, z, i, lod))
           infrastructure(b, city, x, z, i, 15, lod, !!span);
         if (!lod) b.roads.push([x, z, q, 15]);
-        if (k === 14 && freewayLink(city, i)) continue;
+        if (k === 14 && freewayLink(city, i)) {
+          b.lift = 0;
+          continue;
+        }
       }
       if (city.under[i]) b.metro.push([x, z, city.under[i]]);
-      if (city.under[i] === 20) subway(b, city, x, z, i);
+      if (city.under[i] === 20) {
+        if (!k && ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
+        subway(b, city, x, z, i);
+      }
       if (city.fast[i] || city.portals[i]) railDetail(b, city, x, z, i, lod);
       if (city.bus[i]) stop(b, city, x, z, i);
       if (city.crossing[i]) infrastructure(b, city, x, z, i, 17, lod);
-      if (bridge === STRAIT_SPAN) straitBridge(b, x, z, lod);
+      if (bridge === STRAIT_SPAN) {
+        b.lift = 0;
+        straitBridge(b, x, z, lod);
+        b.lift = ground;
+      }
       if (
         ((k === 11 && lv >= 3) || (city.site[i] && isAnchor(city.site[i]))) &&
         skylineFeature(b, city, x, z, k, lod)
-      )
+      ) {
+        b.lift = 0;
         continue;
+      }
       if (city.site[i] || (k >= 23 && k <= 28)) {
-        if (!isAnchor(city.site[i])) continue;
+        if (!isAnchor(city.site[i])) {
+          b.lift = 0;
+          continue;
+        }
         const size = siteSize(city.site[i]);
+        const half = (size - 1) * 0.5;
+        const siteGround = Math.max(ground, Math.max(0, elevFn(x + half, z + half)));
+        if (siteGround > 0.04) hillPad(b, elevFn, x + half, z + half, size, size, siteGround);
+        b.lift = siteGround;
         if (k >= 38) civic(b, x, z, size, k, lod, tree);
         else if (k >= 23)
           landmark(
@@ -605,6 +682,7 @@ export function makeChunk(
             terrainOf(city),
           );
         else campus(b, x, z, size, k, lod, tree);
+        b.lift = 0;
         continue;
       }
       if (!k) {
@@ -614,33 +692,161 @@ export function makeChunk(
           city.under[i] !== 20 &&
           !reservesShore(city, x, z)
         ) {
-          b.lift = Math.max(0, elevFn(x, z));
           if (b.lift < 3.4) wild(b, city, x, z, r, q, lod);
-          b.lift = 0;
         }
       } else if (isStreet(k)) {
-        if (
-          !drawJunction(b, city, x, z, i, false, lod) &&
-          !overpass(b, city, x, z, i, lod) &&
-          !drawTaper(b, city, x, z, i, lod) &&
-          !drawBend(b, city, x, z, i, false, lod)
-        ) {
-          if (k === 1) road(b, city, x, z, i, lod, customSurface);
-          else infrastructure(b, city, x, z, i, k, lod, customSurface);
+        const isHill =
+          !terrainOf(city).water(x, z) &&
+          (ground > 0.02 ||
+            elevFn(x + 0.5, z) > 0.02 ||
+            elevFn(x - 0.5, z) > 0.02 ||
+            elevFn(x, z + 0.5) > 0.02 ||
+            elevFn(x, z - 0.5) > 0.02);
+        const along = axis(city, x, z, i, k);
+        if (isHillTunnel(city, x, z, k)) {
+          drawHillTunnel(b, city, x, z, i, k, along, elevFn, lod);
+        } else if (isHill && !city.crossing[i]) {
+          if (
+            drawJunction(b, city, x, z, i, false, lod) ||
+            overpass(b, city, x, z, i, lod) ||
+            drawTaper(b, city, x, z, i, lod)
+          ) {
+            hillPad(b, elevFn, x, z, 1, 1, ground);
+          } else if (!drawBend(b, city, x, z, i, false, lod, elevFn)) {
+            drawGradedRoad(b, city, x, z, i, k, along, elevFn, lod);
+          }
+          drawFreewayOnramps(b, city, x, z, i, k, lod);
+        } else {
+          if (
+            !drawJunction(b, city, x, z, i, false, lod) &&
+            !overpass(b, city, x, z, i, lod) &&
+            !drawTaper(b, city, x, z, i, lod) &&
+            !drawBend(b, city, x, z, i, false, lod)
+          ) {
+            if (k === 1) road(b, city, x, z, i, lod, customSurface);
+            else infrastructure(b, city, x, z, i, k, lod, customSurface);
+          }
+          drawFreewayOnramps(b, city, x, z, i, k, lod);
+        }
+        if (x === 0 || x === N - 1 || z === 0 || z === N - 1) {
+          // Inter-city neighbor road connection gateway at the map border.
+          const dx = x === 0 ? -1 : x === N - 1 ? 1 : 0;
+          const dz = z === 0 ? -1 : z === N - 1 ? 1 : 0;
+          const ew = dx !== 0;
+          const w = k === 1 ? 0.58 : k === 47 ? 1.0 : 0.94;
+          const prevL = b.lift;
+          b.lift = ground;
+          // Short road stub extending past the border toward the neighboring city.
+          b.add('asphalt', x + dx * 0.72, 0.045, z + dz * 0.72, ew ? 0.52 : w, 0.05, ew ? w : 0.52, 0x3e4d66);
+          // Bright directional border-connection arrow & green highway welcome gantry.
+          b.add('light', x + dx * 0.68, 0.078, z + dz * 0.68, ew ? 0.34 : 0.14, 0.015, ew ? 0.14 : 0.34, 0xffe156);
+          if (lod < 2) {
+            for (const s of [-1, 1]) {
+              const px = x + dx * 0.38 + (ew ? 0 : s * (w * 0.52));
+              const pz = z + dz * 0.38 + (ew ? s * (w * 0.52) : 0);
+              b.add('cylinderFar', px, 0.34, pz, 0.04, 0.64, 0.04, 0xb8c2cc);
+            }
+            b.box(x + dx * 0.38, 0.64, z + dz * 0.38, ew ? 0.06 : w + 0.16, 0.2, ew ? w + 0.16 : 0.06, 0x1b7a4a);
+            b.box(x + dx * 0.38, 0.64, z + dz * 0.38, ew ? 0.072 : w * 0.62, 0.08, ew ? w * 0.62 : 0.072, 0xf7faf8);
+          }
+          b.lift = prevL;
         }
         if (!lod) b.roads.push([x, z, q, k]);
       } else if (isRail(k)) {
+        const isHill = ground > 0.04 && !terrainOf(city).water(x, z);
+        const along = axis(city, x, z, i, k);
+        const h0 = isHill ? Math.max(0, elevFn(along ? x - 0.5 : x, along ? z : z - 0.5)) : 0;
+        const h1 = isHill ? Math.max(0, elevFn(along ? x + 0.5 : x, along ? z : z + 0.5)) : 0;
+        const slope = h1 - h0;
+        const midH = isHill ? (h0 + h1) * 0.5 : ground;
+        const useGrade = isHill && k === 17 && Math.abs(slope) > 0.02;
+        if (isHill) hillPad(b, elevFn, x, z, 1, 1, Math.min(h0, h1, midH));
+        b.lift = midH;
+        if (useGrade) {
+          b.pitch = {
+            axis: along ? new T.Vector3(0, 0, 1) : new T.Vector3(-1, 0, 0),
+            angle: Math.atan(slope),
+            x,
+            y: midH,
+            z,
+          };
+        }
         if (!drawBend(b, city, x, z, i, true, lod)) {
           infrastructure(b, city, x, z, i, k, lod, customSurface);
           if (!lod && k === 17) switches(b, city, i);
         }
-      } else if (k === 5) park(b, x, z, r, q, lod, tree);
-      else if (k >= 6 && k <= 9) {
+        b.pitch = null;
+      } else if (k === 48) {
+        b.lift = 0;
+        pier(b, city, x, z, lod);
+      } else if (k === 49) {
+        // Natural planted tree grove conforming directly to terrain elevation.
+        const count = lod === 2 ? 2 : 3 + (r > 0.45 ? 1 : 0);
+        const offsets: readonly [number, number][] = [
+          [-0.24 + (r - 0.5) * 0.14, -0.2 + (q - 0.5) * 0.14],
+          [0.22 + (q - 0.5) * 0.14, -0.14 + (r - 0.5) * 0.12],
+          [-0.08 + (q - 0.5) * 0.16, 0.24 + (r - 0.5) * 0.12],
+          [0.24, 0.22],
+        ];
+        for (let n = 0; n < count; n++) {
+          const tx = x + offsets[n][0];
+          const tz = z + offsets[n][1];
+          const tr = hash(x + n * 7, z + n * 13, 29);
+          const ts = 0.42 + tr * 0.34;
+          b.lift = Math.max(0, elevFn(tx, tz));
+          tree(b, tx, tz, ts, tr, lod);
+        }
+        if (!lod && q > 0.35) {
+          const sx = x + (r - 0.5) * 0.22;
+          const sz = z + (q - 0.5) * 0.22;
+          b.lift = Math.max(0, elevFn(sx, sz));
+          b.add('shrub', sx, 0.06, sz, 0.22, 0.14, 0.2, pick(grass, q));
+        }
+      } else if (k === 50) {
+        // Shoreline water pumping station with twin pressure tanks & intake pipe.
+        if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
+        const dir = shoreDirection(i, 1, terrainOf(city).water);
+        const dx = dir === 0 ? 1 : dir === 2 ? -1 : 0;
+        const dz = dir === 1 ? 1 : dir === 3 ? -1 : 0;
+        b.add('paving', x, 0.04, z, 0.94, 0.08, 0.94, 0x9aa6b2);
+        b.add('siding', x - dx * 0.12, 0.24, z - dz * 0.12, 0.58, 0.34, 0.48, 0xe8f1f6);
+        b.add('ironGable', x - dx * 0.12, 0.46, z - dz * 0.12, 0.64, 0.12, 0.54, 0x1e88b8);
+        for (const s of [-1, 1]) {
+          const tx = x + (dx ? dx * 0.22 : s * 0.24);
+          const tz = z + (dz ? dz * 0.22 : s * 0.24);
+          b.add('cylinder', tx, 0.26, tz, 0.22, 0.38, 0.22, 0x3bbce0);
+          if (!lod) b.add('dome', tx, 0.45, tz, 0.22, 0.08, 0.22, 0xd8eef5);
+        }
+        // Heavy intake pipe extending toward the water edge.
+        if (dir >= 0) {
+          b.box(x + dx * 0.38, 0.11, z + dz * 0.38, dx ? 0.38 : 0.14, 0.12, dz ? 0.38 : 0.14, 0x2c6e91);
+        }
+        if (!lod) b.add('lamp', x - dx * 0.12, 0.54, z - dz * 0.12, 0.045, 0.045, 0.045, 0x4df0ff);
+      } else if (k === 60) {
+        if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
+        civic(b, x, z, 1, k, lod, tree);
+      } else if (k === 5) {
+        if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground, 0x769a55);
+        park(b, x, z, r, q, lod, tree);
+      } else if (k >= 6 && k <= 9) {
+        if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
         utility(b, x, z, k, lod);
         if (k === 6) b.rotors.push([x, z]);
-      } else if (k === 21 || k === 22) powerPlant(b, x, z, k, lod);
-      else if (!lv) vacantLot(b, x, z, k, city.buildMonths[i] === 1, lod);
-      else {
+      } else if (k === 21 || k === 22) {
+        if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
+        powerPlant(b, x, z, k, lod);
+      } else if (!lv) {
+        if (k === 2 && terrainOf(city).water(x, z)) {
+          b.lift = -0.22;
+          vacantMooring(b, city, x, z, lod);
+        } else {
+          if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground, 0x8fa17b);
+          vacantLot(b, x, z, k, city.buildMonths[i] === 1, lod);
+        }
+      } else if (k === 2 && terrainOf(city).water(x, z)) {
+        b.lift = -0.22;
+        houseboat(b, city, x, z, lv, r, q, lod);
+      } else {
         const first = lod
           ? null
           : {
@@ -648,18 +854,31 @@ export function makeChunk(
               glass: (b.data.glass?.m.length ?? 0) / 16,
             };
         const site = towerSite(layout.towers, i);
-        if (site && site.anchor !== i) continue;
+        if (site && site.anchor !== i) {
+          b.lift = 0;
+          continue;
+        }
         const towerStyle = skyscraperStyle(city.terrainId, x, z, k, lv);
-        if (site) drawLargeTower(b, site, k, lod);
-        else if (towerStyle) skyscraper(b, towerStyle, x, z, k, lv, lod);
-        else if (!alternateLot(b, x, z, k, lv, r, q, lod, tree)) {
-          if (k >= 29) developedLot(b, x, z, k, lv, r, q, lod, tree);
-          else if (k === 4) factory(b, x, z, lv, r, q, lod);
-          else if (k === 2) cottage(b, x, z, r, q, lod, tree, lv);
-          else tower(b, x, z, k, lv, r, q, lod, tree);
+        if (site) {
+          const cx = x + (site.width - 1) * 0.5,
+            cz = z + (site.depth - 1) * 0.5;
+          const towerGround = Math.max(ground, Math.max(0, elevFn(cx, cz)));
+          if (towerGround > 0.04) hillPad(b, elevFn, cx, cz, site.width, site.depth, towerGround);
+          b.lift = towerGround;
+          drawLargeTower(b, site, k, lod);
+        } else {
+          if (ground > 0.04) hillPad(b, elevFn, x, z, 1, 1, ground);
+          if (towerStyle) skyscraper(b, towerStyle, x, z, k, lv, lod);
+          else if (!alternateLot(b, x, z, k, lv, r, q, lod, tree)) {
+            if (k >= 29) developedLot(b, x, z, k, lv, r, q, lod, tree);
+            else if (k === 4) factory(b, x, z, lv, r, q, lod);
+            else if (k === 2) cottage(b, x, z, r, q, lod, tree, lv);
+            else tower(b, x, z, k, lv, r, q, lod, tree);
+          }
         }
         if (first) windowDetails(b, first, lod, high);
       }
+      b.lift = 0;
     }
   waterfront(b, city, x0, z0, lod);
   if (high && !lod) {

@@ -3,9 +3,13 @@ import * as T from 'three';
 import type { City } from '../shared/sim.ts';
 import type { Terrain } from '../shared/world.ts';
 import { freewayHeight } from './transport/freeway.ts';
+import { isHillTunnel } from './transport/gradedRoad.ts';
 import { viaductHeight } from './transport/viaduct.ts';
 import { laneOffset } from './transport/transitions.ts';
 import { rotateWheel } from './waterfront.ts';
+import { SkyLife } from './skyLife.ts';
+import { OrcaPods } from './orcas.ts';
+import { ContainerShips } from './ships.ts';
 import { hash, MID, N, river, terrainOf } from '../shared/world.ts';
 
 import { Batches, Recipe } from './models.ts';
@@ -632,6 +636,103 @@ function drawBus(
   }
 }
 
+const STATION_DWELL = 1.6;
+
+// Piecewise station-to-station train schedule with smooth braking, station
+// dwell pauses, and through-running across intermediate stations.
+export function trainMotion(
+  path: TransportPath,
+  t: number,
+  rate: number,
+  r: number,
+  halfLength: number,
+): { pos: number; forward: boolean; stopped: boolean } {
+  const d = path.length;
+  const minPos = path.loop ? 0 : Math.min(halfLength, d * 0.5);
+  const maxPos = path.loop ? d : Math.max(minPos, d - halfLength);
+  const span = Math.max(0.2, maxPos - minPos);
+  const rawStops = path.stops;
+  if (!rawStops || rawStops.length === 0) {
+    const p = (r * 172 + t * rate) % (path.loop ? span : 2 * span);
+    const forward = path.loop || p < span;
+    const pos = (forward ? p : 2 * span - p) + minPos;
+    return { pos, forward, stopped: false };
+  }
+
+  const stops: number[] = [];
+  for (const s of rawStops) {
+    const clamped = path.loop ? ((s % d) + d) % d : Math.max(minPos, Math.min(maxPos, s));
+    if (!stops.some((u) => Math.abs(u - clamped) < 0.15)) stops.push(clamped);
+  }
+  stops.sort((a, b) => a - b);
+
+  type Segment = {
+    from: number;
+    to: number;
+    forward: boolean;
+    duration: number;
+    dwell: boolean;
+  };
+  const segs: Segment[] = [];
+  const pushMove = (from: number, to: number, forward: boolean): void => {
+    const dist = Math.abs(to - from);
+    if (dist < 1e-4) return;
+    // Slight extra time for smooth deceleration/acceleration around stops.
+    segs.push({ from, to, forward, duration: dist / rate + 0.35, dwell: false });
+  };
+  const pushDwell = (at: number, forward: boolean): void => {
+    segs.push({ from: at, to: at, forward, duration: STATION_DWELL, dwell: true });
+  };
+
+  if (path.loop) {
+    for (let k = 0; k < stops.length; k++) {
+      const a = stops[k];
+      const next = stops[(k + 1) % stops.length];
+      const target = next > a ? next : next + d;
+      pushDwell(a, true);
+      pushMove(a, target, true);
+    }
+  } else {
+    const forwardPoints = [
+      minPos,
+      ...stops.filter((s) => s > minPos + 0.05 && s < maxPos - 0.05),
+      maxPos,
+    ];
+    const startHasStop = stops.some((s) => Math.abs(s - minPos) <= 0.15);
+    const endHasStop = stops.some((s) => Math.abs(s - maxPos) <= 0.15);
+    if (startHasStop) pushDwell(minPos, true);
+    for (let k = 0; k < forwardPoints.length - 1; k++) {
+      pushMove(forwardPoints[k], forwardPoints[k + 1], true);
+      if (k + 1 < forwardPoints.length - 1) pushDwell(forwardPoints[k + 1], true);
+    }
+    if (endHasStop) pushDwell(maxPos, false);
+    for (let k = forwardPoints.length - 1; k > 0; k--) {
+      pushMove(forwardPoints[k], forwardPoints[k - 1], false);
+      if (k - 1 > 0) pushDwell(forwardPoints[k - 1], false);
+    }
+  }
+
+  const total = segs.reduce((acc, seg) => acc + seg.duration, 0);
+  if (total <= 0) return { pos: minPos, forward: true, stopped: true };
+  let rem = (((t + r * 37) % total) + total) % total;
+  for (const seg of segs) {
+    if (rem <= seg.duration) {
+      if (seg.dwell) return { pos: seg.from, forward: seg.forward, stopped: true };
+      const u = Math.max(0, Math.min(1, rem / seg.duration));
+      // Smooth ease-in / ease-out so the train brakes cleanly into stations.
+      const eased = u * u * (3 - 2 * u);
+      const raw = seg.from + (seg.to - seg.from) * eased;
+      return {
+        pos: path.loop ? ((raw % d) + d) % d : raw,
+        forward: seg.forward,
+        stopped: false,
+      };
+    }
+    rem -= seg.duration;
+  }
+  return { pos: minPos, forward: true, stopped: false };
+}
+
 function drawTrain(
   b: Recipe,
   city: City,
@@ -647,8 +748,21 @@ function drawTrain(
   const carLen = 0.64;
   const pitch = 0.71;
   const width = 0.232;
-  const bodyCol = (path.express ?? 0) > 0 ? 0xedf6fd : metro ? 0x9b6ae8 : 0x15b8a8;
-  const stripeCol = (path.express ?? 0) > 0 ? 0xe33232 : metro ? 0xf2ebff : 0xf4f8fb;
+  const isMaglev = (path.maglev ?? 0) > 0;
+  const bodyCol = isMaglev
+    ? 0xf4f9ff
+    : (path.express ?? 0) > 0
+      ? 0xedf6fd
+      : metro
+        ? 0x9b6ae8
+        : 0x15b8a8;
+  const stripeCol = isMaglev
+    ? 0x00c8ff
+    : (path.express ?? 0) > 0
+      ? 0xe33232
+      : metro
+        ? 0xf2ebff
+        : 0xf4f8fb;
   const winCol = lightsOn ? (metro ? 0xf2dcff : 0xffe49c) : 0x569bb8;
 
   for (let idx = 0; idx < cars; idx++) {
@@ -665,7 +779,12 @@ function drawTrain(
     const c = Math.cos(heading),
       s = Math.sin(heading);
     const tileIndex = index ?? 0;
-    const y = baseY + (skyRail ? viaductHeight(city, cx, cz, tileIndex) : 0);
+    const groundY = Math.max(0, terrainOf(city).elevation(cx, cz));
+    const y =
+      groundY +
+      baseY +
+      (isMaglev && !skyRail ? 0.055 : 0) +
+      (skyRail ? viaductHeight(city, cx, cz, tileIndex) : 0);
     if (skyRail && city.railRamps[tileIndex]) {
       const before = viaductHeight(city, cx - 0.02 * c, cz + 0.02 * s, tileIndex);
       const after = viaductHeight(city, cx + 0.02 * c, cz - 0.02 * s, tileIndex);
@@ -1031,6 +1150,9 @@ export class Motion {
   balloon: T.Group;
   balloonMat: T.MeshPhongMaterial;
   flame: T.Mesh;
+  skyLife: SkyLife;
+  orcas: OrcaPods;
+  ships: ContainerShips;
   city: City | null = null;
   _waterTerrainKey?: Terrain | string;
   _waterFeatures: WaterFeatures | null = null;
@@ -1161,10 +1283,16 @@ export class Motion {
       }
     }
     scene.add(this.balloon);
+    this.skyLife = new SkyLife(scene);
+    this.orcas = new OrcaPods(scene);
+    this.ships = new ContainerShips(scene);
   }
 
   refresh(city: City, list: readonly Recipe[]): void {
     this.city = city;
+    this.skyLife.refresh(city);
+    this.orcas.refresh(city);
+    this.ships.refresh(city);
     const terrainKey = city?.terrain ?? (city?.terrainId || 'azure');
     if (this._waterTerrainKey !== terrainKey) {
       this._waterTerrainKey = terrainKey;
@@ -1275,7 +1403,7 @@ export class Motion {
       const rate =
         (0.52 + r * 0.32) *
         (rail || metro
-          ? 2.85 * (1 + (path.express ?? 0) * 1.22)
+          ? 2.85 * (1 + (path.express ?? 0) * 1.22 + (path.maglev ?? 0) * 1.25)
           : kind >= 14
             ? 1.85
             : bus
@@ -1283,11 +1411,19 @@ export class Motion {
               : 1);
       const cars = d >= 8 ? 3 : d >= 4 ? 2 : 1;
       const halfLength = rail || metro ? (cars * 0.71 - 0.07) * 0.5 : 0;
-      const span = path.loop ? d : Math.max(0.2, d - 2 * halfLength);
-      const cyclic = path.loop || kind === 12;
-      const p = (r * 172 + t * rate) % (cyclic ? span : 2 * span);
-      const forward = cyclic || p < span;
-      const pos = (forward ? p : 2 * span - p) + (path.loop ? 0 : halfLength);
+      let forward: boolean;
+      let pos: number;
+      if (rail || metro) {
+        const tm = trainMotion(path, t, rate, r, halfLength);
+        forward = tm.forward;
+        pos = tm.pos;
+      } else {
+        const span = path.loop ? d : Math.max(0.2, d - 2 * halfLength);
+        const cyclic = path.loop || kind === 12;
+        const p = (r * 172 + t * rate) % (cyclic ? span : 2 * span);
+        forward = cyclic || p < span;
+        pos = (forward ? p : 2 * span - p) + (path.loop ? 0 : halfLength);
+      }
       const sample = pointOnPath(path, pos, forward, this.city);
       const { heading } = sample;
       const dist2 = (sample.x - fx) ** 2 + (sample.z - fz) ** 2;
@@ -1325,21 +1461,29 @@ export class Motion {
       const c = Math.cos(heading),
         s = Math.sin(heading),
         along = Math.abs(c) > 0.707;
+      const mx = Math.round(sample.x);
+      const mz = Math.round(sample.z);
+      const deck = this.city.type[mz * N + mx];
+      // Vehicles vanish cleanly while driving through high-hill road tunnels.
+      if (!sample.elevated && isHillTunnel(this.city, mx, mz, deck)) continue;
       const lane = bus
         ? 0.132
         : sample.elevated
           ? variantHash > 0.5
             ? 0.307
             : 0.115
-          : laneOffset(this.city, sample.x, sample.z, along, variantHash);
+          : deck === 47
+            ? [0.092, 0.198, 0.305, 0.412][Math.floor(variantHash * 4) % 4]
+            : laneOffset(this.city, sample.x, sample.z, along, variantHash);
       const x = sample.x + s * lane,
         z = sample.z + c * lane;
       const height = sample.elevated
         ? freewayHeight(this.city, sample.x, sample.z, along)
         : roadHeight(this.city, sample.x, sample.z, along);
-      const deck = this.city.type[Math.round(sample.z) * N + Math.round(sample.x)];
-      const y = (!sample.elevated && deck === 1 ? 0.054 : 0.07) + height;
-      // Tilt the full vehicle (including lights and wheels) with the deck.
+      const elevFnRoad = terrainOf(this.city).elevation;
+      const groundY = Math.max(0, elevFnRoad(sample.x, sample.z));
+      const y = groundY + (!sample.elevated && deck === 1 ? 0.054 : 0.07) + height;
+      // Tilt the full vehicle (including lights and wheels) with the deck or hillside grade.
       if (height > 0) {
         const slope = sample.elevated ? freewayHeight : roadHeight;
         const before = slope(this.city, sample.x - 0.025 * c, sample.z + 0.025 * s, along);
@@ -1352,6 +1496,18 @@ export class Motion {
             axis: new T.Vector3(s, 0, c),
             angle: Math.atan((after - before) / 0.05),
           };
+      } else if (groundY > 0.02) {
+        const before = Math.max(0, elevFnRoad(sample.x - 0.12 * c, sample.z + 0.12 * s));
+        const after = Math.max(0, elevFnRoad(sample.x + 0.12 * c, sample.z - 0.12 * s));
+        if (Math.abs(after - before) > 0.004) {
+          b.pitch = {
+            x,
+            y,
+            z,
+            axis: new T.Vector3(s, 0, c),
+            angle: Math.atan((after - before) / 0.24),
+          };
+        }
       }
       if (bus) {
         drawBus(b, x, y, z, heading, c, s, lod, lightsOn);
@@ -1362,16 +1518,18 @@ export class Motion {
     }
 
     // Wind turbine rotors + subtle aviation beacon.
+    const rotorElev = terrainOf(this.city).elevation;
     for (const [x, z] of this._activeRotors) {
       const dist2 = (x - fx) ** 2 + (z - fz) ** 2;
-      b.add('leaf', x, 2, z + 0.215, 0.158, 0.158, 0.16, white);
+      const gy = Math.max(0, rotorElev(x, z));
+      b.add('leaf', x, gy + 2, z + 0.215, 0.158, 0.158, 0.16, white);
       for (let k = 0; k < 3; k++) {
         const a = t * 1.45 + x + (2 * Math.PI * k) / 3;
         _q.setFromAxisAngle(_v.set(0, 0, 1), a);
         b.add(
           'leaf',
           x + Math.cos(a) * 0.59,
-          2 + Math.sin(a) * 0.59,
+          gy + 2 + Math.sin(a) * 0.59,
           z + 0.209,
           1.18,
           0.106,
@@ -1384,7 +1542,16 @@ export class Motion {
       if (dist2 < 1800 && (lightsOn || dist2 < 700)) {
         const pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + x * 0.7 + z * 0.3);
         if (pulse > 0.45) {
-          b.add('lamp', x, 2.11, z + 0.12, 0.048, 0.048, 0.048, lightsOn ? 0xff2b22 : 0xd83832);
+          b.add(
+            'lamp',
+            x,
+            gy + 2.11,
+            z + 0.12,
+            0.048,
+            0.048,
+            0.048,
+            lightsOn ? 0xff2b22 : 0xd83832,
+          );
         }
       }
     }
@@ -1667,12 +1834,12 @@ export class Motion {
     this.batches.upload([b]);
 
     // Sightseeing hot air balloon with burner pulse & dusk/night lantern glow.
+    const skyCx = azure ? MID : (this.city?.center?.[0] ?? MID);
+    const skyCz = azure ? MID : (this.city?.center?.[1] ?? MID);
     this.balloon.visible = !flat2D;
     if (!flat2D) {
-      const cx = azure ? MID : (this.city?.center?.[0] ?? MID);
-      const cz = azure ? MID : (this.city?.center?.[1] ?? MID);
-      const bx = cx + 5.64 + Math.sin(t * 0.038) * 1.15;
-      const bz = cz - 3.48 + Math.cos(t * 0.055) * 0.65;
+      const bx = skyCx + 5.64 + Math.sin(t * 0.038) * 1.15;
+      const bz = skyCz - 3.48 + Math.cos(t * 0.055) * 0.65;
       const groundY = azure ? 0 : Math.max(0, elevFn(bx, bz));
       this.balloon.position.set(bx, groundY + 5.63 + Math.sin(0.31 * t) * 0.2, bz);
       this.balloon.rotation.set(Math.sin(t * 0.42) * 0.035, t * 0.06, Math.cos(t * 0.37) * 0.04);
@@ -1683,5 +1850,8 @@ export class Motion {
       this.flame.scale.set(flameScale, flameScale, flameScale);
       this.balloonMat.emissive.setRGB(glow * 0.75, glow * 0.34, glow * 0.08);
     }
+    this.skyLife.update(t, nightAmt, flat2D, skyCx, skyCz, elevFn);
+    this.orcas.update(t, this.city);
+    this.ships.update(t, nightAmt, this.city);
   }
 }

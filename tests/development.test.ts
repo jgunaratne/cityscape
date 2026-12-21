@@ -308,7 +308,7 @@ test('Up/down rezoning and mixed-use zoning rules, capacities, and blockers work
     assert.equal(city.build(TILE.CLEAR, [lot]).error, '');
   }
 
-  // RES and COM can rezone into any MIXED density, but IND cannot and MIXED cannot revert to R/C/I
+  // Any zone can be freely rezoned into any other zone category or density
   for (const src of [
     TILE.RES,
     TILE.MED_RES,
@@ -316,29 +316,23 @@ test('Up/down rezoning and mixed-use zoning rules, capacities, and blockers work
     TILE.COM,
     TILE.MED_COM,
     TILE.DENSE_COM,
+    TILE.IND,
+    TILE.MED_IND,
+    TILE.DENSE_IND,
   ]) {
     assert.equal(city.build(src, [lot]).error, '');
     assert.equal(city.build(TILE.MED_MIXED, [lot]).error, '');
     assert.equal(city.type[lot], TILE.MED_MIXED);
-    for (const blocked of [TILE.RES, TILE.COM, TILE.IND]) {
-      assert.match(city.build(blocked, [lot]).error, /occupied/);
+    for (const next of [TILE.RES, TILE.COM, TILE.IND]) {
+      assert.equal(city.build(next, [lot]).error, '');
+      assert.equal(city.type[lot], next);
     }
     assert.equal(city.build(TILE.CLEAR, [lot]).error, '');
   }
 
-  for (const ind of [TILE.IND, TILE.MED_IND, TILE.DENSE_IND]) {
-    assert.equal(city.build(ind, [lot]).error, '');
-    for (const mix of densities[TILE.MIXED]) {
-      assert.match(city.build(mix, [lot]).error, /occupied/);
-    }
-    assert.equal(city.build(TILE.CLEAR, [lot]).error, '');
-  }
-
-  // Same-type rezone, cross-R/C/I rezone, and elevated-freeway-covered rezone are rejected
+  // Same-type rezone and elevated-freeway-covered rezone are still rejected
   assert.equal(city.build(TILE.RES, [lot]).error, '');
   assert.match(city.build(TILE.RES, [lot]).error, /occupied/);
-  assert.match(city.build(TILE.COM, [lot]).error, /occupied/);
-  assert.match(city.build(TILE.IND, [lot]).error, /occupied/);
   assert.equal(city.build(TILE.ELEVATED_FREEWAY, [lot]).error, '');
   assert.equal(city.type[lot], TILE.CLEAR);
   assert.match(city.build(TILE.MED_RES, [lot]).error, /occupied/);
@@ -436,7 +430,7 @@ test('New 4x4 power plants and all 8 civic buildings enforce sizes, output, upke
     [TILE.LIBRARY, 2, 475, 55, 20],
     [TILE.MUSEUM, 3, 1200, 100, 95],
     [TILE.STADIUM, 4, 2100, 175, 330],
-    [TILE.ZOO, 3, 1400, 130, 110],
+    [TILE.ZOO, 5, 1400, 130, 110],
   ];
 
   const c = new City(false);
@@ -446,7 +440,7 @@ test('New 4x4 power plants and all 8 civic buildings enforce sizes, output, upke
   const baseHappy = c.stats.happy;
 
   for (const [tool, size, cost, upkeep, jobs] of expectedCivic) {
-    assert.deepEqual(sizesFor(tool), [size]);
+    assert.deepEqual(sizesFor(tool), tool === TILE.ZOO ? [5, 6] : [size]);
     const wrongSize = size === 2 ? 3 : 2;
     assert.match(c.quote(tool, cAnchor, wrongSize).error, /valid site size/);
 
@@ -495,7 +489,7 @@ test('Save and load preserve 4x4 plants, civic sites, mixed/medium zones, and re
   assert.equal(city.build(TILE.NUCLEAR, nucAnchor, 4).error, '');
   assert.equal(city.build(TILE.STADIUM, stadAnchor, 4).error, '');
   assert.equal(city.build(TILE.CITY_HALL, hallAnchor, 2).error, '');
-  assert.equal(city.build(TILE.ZOO, zooAnchor, 3).error, '');
+  assert.equal(city.build(TILE.ZOO, zooAnchor, 5).error, '');
   assert.equal(city.build(TILE.WATER, [idxAt(x, z + 5)]).error, '');
   assert.equal(city.build(TILE.ROAD, [idxAt(x + 1, z + 5), idxAt(x + 2, z + 5)]).error, '');
 
@@ -537,7 +531,7 @@ test('Save and load preserve 4x4 plants, civic sites, mixed/medium zones, and re
 
   // Corrupted site payloads must fail validation on load
   const badSiteCode = JSON.parse(savedJson);
-  badSiteCode.site = [130, 1, 0, N * N - 1];
+  badSiteCode.site = [255, 1, 0, N * N - 1];
   assert.throws(() => City.load(JSON.stringify(badSiteCode)));
 
   const brokenStadium = City.load(savedJson);

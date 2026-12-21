@@ -19,9 +19,11 @@ import type { RecipeBuilder, TreeFn } from '../types.ts';
 
 const roofs = [0xe85c37, 0x346887, 0xeb8146, 0x437089, 0xb84837, 0x557ba0, 0xf79546, 0x3a9385];
 
-const purpleTrims = [0x8b4de8, 0x9b5de5, 0x7c3aed, 0xa259ff];
-const purpleAccents = [0x6d28d9, 0x7e3af2, 0x9333ea, 0x8246d4];
-const awningColors = [0xe84b27, 0x2a8f9d, 0xeb8c2e, 0xd9468f, 0x3b6fa0, 0x8b4de8];
+// Muted architectural trims for mixed-use buildings (subtle dusty mauve, warm
+// terracotta, slate, and sage-copper rather than saturated neon purple).
+const purpleTrims = [0x8f7d96, 0x6f7e8c, 0xb67e6a, 0x7d9083];
+const purpleAccents = [0x6e5f74, 0x52606e, 0x91604f, 0x5c6f63];
+const awningColors = [0xe84b27, 0x2a8f9d, 0xeb8c2e, 0xc46d5e, 0x3b6fa0, 0x4d7c6f];
 
 const noop: TreeFn = () => {};
 

@@ -85,7 +85,7 @@ const BG_DEEP = '#091124';
 const BG_MID = '#0e1b38';
 
 function isRoad(t: number): boolean {
-  return t === 1 || (t >= 12 && t <= 14);
+  return t === 1 || (t >= 12 && t <= 14) || t === 47;
 }
 
 function isPark(t: number): boolean {

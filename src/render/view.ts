@@ -43,7 +43,7 @@ export const zoneColors = [
   0xf25548, 0xf4f4ee, 0x44e788, 0x39aaff, 0xffc443, 0x9aeb3c, 0xffe155, 0x46ebff, 0xe98af7,
   0x896ffa, 0x30ce71, 0x3483ff, 0x62e6fc, 0xffdf62, 0x9cbbff, 0xaff2fe, 0x23dcff, 0xffb230,
   0xffffff, 0xba70ff, 0xff96fb, 0xcc7959, 0x55dbcd, 0x47cbfa, 0xa1acff, 0xe88731, 0xffe990,
-  0xed91fa, 0xd27cff, 0x50ce79, 0x3c93ff, 0xf8ae34, 0xf18b32, 0xd19afa, 0xbc73ef, 0xa65bff,
+  0xed91fa, 0xd27cff, 0x50ce79, 0x3c93ff, 0xf8ae34, 0xf18b32, 0xc9b4d6, 0xb39bc2, 0x9d83ad,
 ];
 
 zoneColors.push(
@@ -58,6 +58,22 @@ zoneColors.push(
   0xfebc55,
   0x6fe690,
   0xff9575,
+  0x7aa4ff,
+  0xc99c68,
+  0x4ea84b,
+  0x1eb8f0,
+  0x0088ff,
+  0xf5e6c8,
+  0xff7a45,
+  0x52e0a8,
+  0x66b8e8,
+  0xffd43b,
+  0x4eb8a6,
+  0xe8d5b0,
+  0xf2efe6,
+  0xd49a6a,
+  0x7ad4f5,
+  0x00e5ff,
 );
 export class View {
   city: City;
@@ -520,7 +536,12 @@ export class View {
     const matrix = new T.Matrix4(),
       color = new T.Color(zoneColors[stroke.tool]);
     stroke.indices.forEach((i, k) => {
-      this.builder.setMatrixAt(k, matrix.makeTranslation(i % N, 0.15, Math.floor(i / N)));
+      const gx = i % N,
+        gz = Math.floor(i / N);
+      this.builder.setMatrixAt(
+        k,
+        matrix.makeTranslation(gx, 0.15 + Math.max(0, this.elevationAt(gx, gz)), gz),
+      );
       this.builder.setColorAt(k, color);
     });
     this.builder.instanceMatrix.needsUpdate = true;
@@ -541,7 +562,11 @@ export class View {
       this.needsFrame = true;
     }
     const i = ids[n - 1];
-    const p = new T.Vector3(i % N, 0.19, Math.floor(i / N)).project(this.camera);
+    const gx = i % N,
+      gz = Math.floor(i / N);
+    const p = new T.Vector3(gx, 0.19 + Math.max(0, this.elevationAt(gx, gz)), gz).project(
+      this.camera,
+    );
     cursor.hidden = Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1;
     if (!cursor.hidden)
       cursor.style.transform = `translate(${((p.x + 1) * this.w) / 2}px,${((1 - p.y) * this.h) / 2}px)`;
@@ -555,7 +580,12 @@ export class View {
     for (const action of plan.actions)
       for (const i of action.indices) {
         const index = this.proposal.count++;
-        this.proposal.setMatrixAt(index, matrix.makeTranslation(i % N, 0.1, Math.floor(i / N)));
+        const gx = i % N,
+          gz = Math.floor(i / N);
+        this.proposal.setMatrixAt(
+          index,
+          matrix.makeTranslation(gx, 0.1 + Math.max(0, this.elevationAt(gx, gz)), gz),
+        );
         this.proposal.setColorAt(index, color.set(zoneColors[action.tool]));
       }
     this.proposal.instanceMatrix.needsUpdate = true;
@@ -579,7 +609,12 @@ export class View {
       this.city.type.forEach((t, i) => {
         if (thematic) {
           if (!isZone(t)) return;
-          this.zoning.setMatrixAt(count, m.makeTranslation(i % N, 0.09, Math.floor(i / N)));
+          const x = i % N,
+            z = Math.floor(i / N);
+          this.zoning.setMatrixAt(
+            count,
+            m.makeTranslation(x, 0.09 + Math.max(0, this.elevationAt(x, z)), z),
+          );
           this.zoning.setColorAt(
             count++,
             c.set(civicTint(this.city, activeLayer, i, this.densityTypes)),
@@ -596,7 +631,36 @@ export class View {
           const height = this.city.over[i]
             ? freewayHeight(this.city, x, z)
             : Math.max(roadHeight(this.city, x, z, true), roadHeight(this.city, x, z, false));
-          this.zoning.setMatrixAt(count, m.makeTranslation(x, height + 0.08, z));
+          this.zoning.setMatrixAt(
+            count,
+            m.makeTranslation(x, height + 0.08 + Math.max(0, this.elevationAt(x, z)), z),
+          );
+          this.zoning.setColorAt(count++, c.set(col));
+          return;
+        }
+        if (activeLayer === 'water') {
+          const x = i % N,
+            z = Math.floor(i / N);
+          const isSource = t === 7 || t === 50;
+          const hasPipe = this.city.pipe[i] !== 0;
+          const wet = this.city.watered[i] !== 0;
+          const zoned = t === 2 || t === 3 || t === 4 || t === 10 || t === 11 || (t >= 29 && t <= 35);
+          if (!isSource && !hasPipe && !wet && !(zoned && this.city.stats.pipes > 0)) return;
+          const col = isSource
+            ? 0x00f5ff
+            : hasPipe
+              ? this.city.pipeWet[i]
+                ? 0x0066ff
+                : 0xffa62b
+              : wet
+                ? 0x4dd6ff
+                : 0xff5a45;
+          const ground = Math.max(0, this.elevationAt(x, z));
+          m.makeTranslation(x, ground + (hasPipe || isSource ? 0.11 : 0.07), z);
+          if (hasPipe && !isSource) {
+            m.scale(new T.Vector3(0.56, 1, 0.56));
+          }
+          this.zoning.setMatrixAt(count, m);
           this.zoning.setColorAt(count++, c.set(col));
           return;
         }
@@ -604,16 +668,18 @@ export class View {
           t = this.city.under[i] || this.city.bus[i] || (this.city.crossing[i] ? 17 : t);
           if (this.city.viaduct[i]) t = this.city.viaduct[i];
           else if (this.city.portals[i]) t = 37;
+          else if (this.city.fast[i] === 2) t = 62;
           else if (this.city.fast[i]) t = 36;
           else if (t < 16 || t > 20) return;
-        } else if (!t || t === 1 || (t >= 12 && t <= 14)) return;
+        } else if (!t || isStreet(t)) return;
         const col =
           activeLayer !== 'access' ? zoneColors[t] : this.city.access[i] ? 0x5ce584 : 0xff4932;
         const x = i % N,
           z = Math.floor(i / N);
-        m.makeTranslation(x, 0.07, z);
+        const ground = Math.max(0, this.elevationAt(x, z));
+        m.makeTranslation(x, ground + 0.07, z);
         if (activeLayer === 'transit' && this.city.viaduct[i]) {
-          m.setPosition(x, 0.11 + viaductHeight(this.city, x, z, i), z);
+          m.setPosition(x, ground + 0.11 + viaductHeight(this.city, x, z, i), z);
           const ramp = this.city.railRamps[i];
           // Shear the horizontal plane to follow the grade without shrinking its footprint.
           if (ramp) m.elements[Math.abs(ramp) === 1 ? 1 : 9] = -Math.sign(ramp) * VIADUCT_HEIGHT;
@@ -681,15 +747,15 @@ export class View {
     for (let z = 0; z < N; z += CHUNK)
       for (let x = 0; x < N; x += CHUNK) {
         box.min.set(x - 2, -0.5, z - 2);
-        // An airport may extend seven tiles beyond its origin chunk.
-        box.max.set(x + CHUNK + 7, 15, z + CHUNK + 7);
+        // A 10x10 airport may extend nine tiles beyond its origin chunk.
+        box.max.set(x + CHUNK + 9, 15, z + CHUNK + 9);
         if (!frustum.intersectsBox(box)) continue;
         const distance = Math.hypot(x + CHUNK / 2 - this.x, z + CHUNK / 2 - this.z);
         const lod =
-          spp < 16 || distance > 42
+          spp < 14 || distance > 52
             ? 2
-            : spp < 24 ||
-                distance > Math.max(this.span, 16) ||
+            : spp < 22 ||
+                distance > Math.max(this.span, 22) ||
                 (this.detail === 'low' && distance > 10)
               ? 1
               : 0;
@@ -698,9 +764,9 @@ export class View {
         let chunk = this.cache.get(id);
         const high =
           lod === 0 &&
-          distance < 12 &&
+          distance < 20 &&
           this.detail !== 'low' &&
-          (this.detail === 'high' || spp >= 72);
+          (this.detail === 'high' || spp >= 34);
         if (!chunk || chunk.lod !== lod || chunk.high !== high) {
           chunk = makeChunk(city, x, z, lod, high, this.layout);
           chunk.lod = lod;

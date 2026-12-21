@@ -52,8 +52,8 @@ const FINS_LIGHT = [0xf0f2ec, 0xcad4dc, 0xcfb28c];
 const FINS_DARK = [0x3d4b59, 0x566473, 0x9c8266];
 const CANOPIES = [0x2f3c48, 0x3f4f5e, 0x7b8894, 0xb8764c];
 
-const MAX_LOW_DETAIL = 5;
-const MAX_HIGH_DETAIL = 70;
+const MAX_LOW_DETAIL = 18;
+const MAX_HIGH_DETAIL = 110;
 
 function tileHash(x: number, z: number, seed = 0): number {
   let h =

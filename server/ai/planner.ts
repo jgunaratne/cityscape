@@ -106,6 +106,7 @@ const ROAD_LIKE_TYPES = new Set([
   EXTENDED_TOOL.ONE_WAY,
   EXTENDED_TOOL.AVENUE,
   EXTENDED_TOOL.FREEWAY,
+  47,
 ]);
 
 function getGridSize(city: City | null | undefined): number {
@@ -824,6 +825,7 @@ function addServiceCandidates(
     let bestIdx = -1;
     let bestCovered = 0;
     for (const c of candidates) {
+      if (serviceType === sim.TILE.SCHOOL && city.quote(serviceType, [c.idx]).error) continue;
       let cov = 0;
       for (const u of uncovered) {
         if (Math.abs(u.x - c.x) <= radius && Math.abs(u.z - c.z) <= radius) cov++;

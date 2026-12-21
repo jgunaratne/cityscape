@@ -21,7 +21,7 @@ export interface FreewayLink {
   tiles: number[];
 }
 
-export const isStreet = (t: number): boolean => t === 1 || (t >= 12 && t <= 14);
+export const isStreet = (t: number): boolean => t === 1 || (t >= 12 && t <= 14) || t === 47;
 export const isRail = (t: number): boolean => t === 17 || t === 18;
 export const isTunnel = (t: number): boolean => t === 19 || t === 20 || t === 37;
 export const railAt = (city: RoadGrid, i: number): boolean =>
@@ -85,7 +85,7 @@ function isStraightElevated(city: RoadGrid, i: number, along: boolean): boolean 
 
 function isGroundFreewayMatch(city: RoadGrid, g: number, dir: number, along: boolean): boolean {
   if (g < 0 || !city.over || city.over[g] !== 0 || city.crossing?.[g]) return false;
-  if (city.type[g] !== 14) return false;
+  if (city.type[g] !== 14 && city.type[g] !== 47) return false;
   const p1 = stepInBounds(g, along ? N : 1);
   const p2 = stepInBounds(g, along ? -N : -1);
   const hasP1 = p1 >= 0 && isStreet(city.type[p1]);
@@ -104,7 +104,7 @@ function isRampEndpointDir(city: RoadGrid, i: number, dir: number): boolean {
   // Players commonly start an elevated drag on the final existing freeway
   // tile. Accept a single shared tip, but never land a ramp on cross traffic.
   const overlap =
-    city.type[i] === 14 &&
+    (city.type[i] === 14 || city.type[i] === 47) &&
     !city.bus?.[i] &&
     !terrainOf(city).water(i % N, Math.floor(i / N)) &&
     !isStreet(city.type[stepInBounds(i, along ? N : 1)]) &&

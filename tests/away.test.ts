@@ -169,7 +169,7 @@ test('A new authorized session can keep building past both historical default co
   assert.equal(send({ op: 'awayStop' }).op, 'awayStopped');
 });
 
-test('Reconnecting during the final paid request neither cancels nor duplicates it', async (t) => {
+test('Reconnecting during the final Gemini request neither cancels nor duplicates it', async (t) => {
   const pending = withResolvers<MayorTurnResult>();
   const { service, client, send } = setup(t, {
     ready: true,

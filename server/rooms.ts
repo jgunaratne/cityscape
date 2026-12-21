@@ -514,7 +514,7 @@ export function attachRooms(
     try {
       const city = room ? room.city : City.load(msg.save);
       // A layout link carries only a public template name. Fit it to the
-      // current solo map, without making a paid request or executing a build.
+      // current solo map, without calling Gemini or executing a build.
       if (msg.template && !room) {
         const key = msg.template;
         const choice = expansionChoices(city, expansionReserve(city)).find(

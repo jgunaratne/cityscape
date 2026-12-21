@@ -577,7 +577,7 @@ function emitElevatedElbow(
   };
   if (!bendAt(proxyCity, i, false)) return false;
 
-  const segs = lod === 0 ? 10 : lod === 1 ? 6 : 4;
+  const segs = lod === 0 ? 18 : lod === 1 ? 10 : 6;
   const prevLift = b.lift || 0;
   b.lift = prevLift + ELEVATED_HEIGHT;
   try {

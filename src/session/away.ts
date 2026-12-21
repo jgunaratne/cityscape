@@ -344,8 +344,8 @@ export class AwayMode {
       resumeHint.hidden = mode !== 'gemini';
       if (canResume && mode === 'gemini')
         resumeHint.textContent = limit
-          ? `Resume with ${limit - geminiCalls} paid requests left. Turn off and back on to start without a turn cap.`
-          : 'Resuming allows paid Gemini requests until you turn Autopilot off, even when the tab is closed.';
+          ? `Resume with ${limit - geminiCalls} Gemini requests left. Turn off and back on to start without a turn cap.`
+          : 'Resuming runs Gemini planning until you turn Autopilot off, even when the tab is closed.';
       const expandNow = $('expandNow') as HTMLButtonElement;
       expandNow.hidden = !!paused;
       $('expandHint')!.hidden = !!paused;
@@ -383,8 +383,8 @@ export class AwayMode {
           ? 'Gemini is not configured on this server. Set up gemini-4-neon or choose the local planner.'
           : 'Off. Nothing will run until you turn this on.';
       $('awayPrice')!.textContent = gemini
-        ? 'No turn cap. Gemini can make a paid request for each plan, even with this tab closed. Turn Autopilot off to stop charges. Only city statistics and possible moves go to Gemini.'
-        : 'Local rules only. This does not use Gemini or spend API credits.';
+        ? 'No turn cap. Gemini plans each turn, even with this tab closed. Turn Autopilot off to stop it. Only city statistics and possible moves go to Gemini.'
+        : 'Local rules only. Runs entirely on the server without Gemini.';
     };
     select.onchange = refresh;
     this.online = false;

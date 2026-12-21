@@ -91,7 +91,7 @@ for (const id of EXAMPLE_IDS) {
 
         if (w) {
           assert.ok(
-            t === 0 || isRoadType(t) || t === TILE.RAIL,
+            t === 0 || isRoadType(t) || t === TILE.RAIL || t === TILE.SEAPORT || t === TILE.PIER,
             `Invalid surface tile ${t} on water at (${x},${z})`,
           );
           assert.equal(city.bus[i], 0, `Bus stop must not be on water at (${x},${z})`);

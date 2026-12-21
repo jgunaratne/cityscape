@@ -4,6 +4,7 @@ import type { Terrain } from '../../shared/world.ts';
 import { isStreet, isRail } from '../../shared/roadTopology.ts';
 import type { RecipeBuilder } from '../types.ts';
 import type { TrainRecipeBuilder } from './transport.ts';
+import { roadDeckHeight } from './gradedRoad.ts';
 
 export interface BendGrid {
   type: { readonly [index: number]: number };
@@ -49,6 +50,69 @@ const STREET_ASPHALT = 0x425270;
 const STREET_YELLOW = 0xffc140;
 const AVENUE_MEDIAN = 0x8bb83e;
 const BRIDGE_RED = 0xe84b27;
+const EMBANKMENT = 0x8e99a3;
+
+const _euler = new T.Euler(0, 0, 0, 'YXZ');
+const _quat = new T.Quaternion();
+function yawPitchQuat(yaw: number, pitch: number): T.Quaternion {
+  _euler.set(0, yaw, pitch, 'YXZ');
+  return _quat.setFromEuler(_euler);
+}
+
+type ElevFn = (x: number, z: number) => number;
+type ArcHeightFn = (r: number, phi: number) => number;
+
+/**
+ * Places a box centered on a sloped road segment, offsetting `localY` along the
+ * tilted deck's true upward normal so stripes and barriers stay flush with the
+ * asphalt instead of sinking or floating on steep grades.
+ */
+function addPitched(
+  b: RecipeBuilder,
+  shape: string,
+  mx: number,
+  hm: number,
+  mz: number,
+  localY: number,
+  len: number,
+  h: number,
+  w: number,
+  color: number,
+  yaw: number,
+  pitch: number,
+): void {
+  const sp = Math.sin(pitch);
+  const cp = Math.cos(pitch);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  b.add(
+    shape,
+    mx - sp * localY * cy,
+    hm + cp * localY,
+    mz + sp * localY * sy,
+    len,
+    h,
+    w,
+    color,
+    0,
+    yawPitchQuat(yaw, pitch),
+  );
+}
+
+/** Smooths interior height samples while keeping both shared tile-edge endpoints pinned. */
+function smoothPinned(vals: number[], passes = 2): number[] {
+  let cur = vals.slice();
+  const last = cur.length - 1;
+  if (last < 2) return cur;
+  for (let p = 0; p < passes; p++) {
+    const next = cur.slice();
+    for (let k = 1; k < last; k++) {
+      next[k] = cur[k - 1] * 0.25 + cur[k] * 0.5 + cur[k + 1] * 0.25;
+    }
+    cur = next;
+  }
+  return cur;
+}
 
 /**
  * Returns ordered, 4-connected tile IDs on the 160x160 grid from `start` to `end`
@@ -210,6 +274,7 @@ function emitArcStrip(
   width: number,
   color: number,
   rings = 1,
+  heightAt?: ArcHeightFn | null,
 ): void {
   const rIn = Math.max(0.004, 0.5 - latCenter - width * 0.5);
   const rOut = 0.5 - latCenter + width * 0.5;
@@ -224,10 +289,23 @@ function emitArcStrip(
     const len = (rings > 1 ? 2 * (rm + rw * 0.3) : 2 * rb) * tanHalf;
 
     for (let k = 0; k < segs; k++) {
+      const phi0 = k * dPhi;
+      const phi1 = (k + 1) * dPhi;
       const phi = (k + 0.5) * dPhi;
       const { px, pz, angle } = arcPoint(x, z, sx, sz, rm, phi);
       const yBias = -((k & 1) * 0.00025 + (ring & 1) * 0.00012);
-      b.add(shape, px, y + yBias, pz, len, h, rw, color, angle);
+      if (heightAt) {
+        const h0 = heightAt(rm, phi0);
+        const h1 = heightAt(rm, phi1);
+        const hm = (h0 + h1) * 0.5;
+        const dh = h1 - h0;
+        const arcRun = Math.max(rm, 0.35) * dPhi;
+        const pitch = clamp(Math.atan2(dh, arcRun), -0.45, 0.45);
+        const len3D = len / Math.max(0.75, Math.cos(pitch)) + 0.004;
+        addPitched(b, shape, px, hm, pz, y + yBias, len3D, h, rw, color, angle, pitch);
+      } else {
+        b.add(shape, px, y + yBias, pz, len, h, rw, color, angle);
+      }
     }
   }
 }
@@ -245,15 +323,40 @@ function emitArcDashes(
   width: number,
   color: number,
   targetLen: number,
+  heightAt?: ArcHeightFn | null,
 ): void {
   const r = 0.5 - latCenter;
   const arcLen = r * Math.PI * 0.5;
   const count = Math.max(2, Math.round(arcLen / (targetLen * 2)));
   const dashLen = Math.min(targetLen, (arcLen / count) * 0.58);
+  const halfDPhi = Math.min(0.2, dashLen / Math.max(r * 2, 1e-3));
   for (let k = 0; k < count; k++) {
     const phi = ((k + 0.5) / count) * Math.PI * 0.5;
     const { px, pz, angle } = arcPoint(x, z, sx, sz, r, phi);
-    b.add(shape, px, y, pz, dashLen, h, width, color, angle);
+    if (heightAt) {
+      const h0 = heightAt(r, Math.max(0, phi - halfDPhi));
+      const h1 = heightAt(r, Math.min(Math.PI * 0.5, phi + halfDPhi));
+      const hm = (h0 + h1) * 0.5;
+      const dh = h1 - h0;
+      const run = Math.max(Math.max(r, 0.35) * halfDPhi * 2, 1e-4);
+      const pitch = clamp(Math.atan2(dh, run), -0.45, 0.45);
+      addPitched(
+        b,
+        shape,
+        px,
+        hm,
+        pz,
+        y,
+        dashLen / Math.max(0.75, Math.cos(pitch)),
+        h,
+        width,
+        color,
+        angle,
+        pitch,
+      );
+    } else {
+      b.add(shape, px, y, pz, dashLen, h, width, color, angle);
+    }
   }
 }
 
@@ -342,11 +445,83 @@ function drawCurvedRoad(
   i: number,
   bend: BendMeta,
   lod: number,
+  elevFn?: ElevFn | null,
 ): void {
   const { sx, sz, type } = bend;
   const bridge = terrainOf(city).water(x, z);
-  const segs = lod === 0 ? 10 : lod === 1 ? 6 : 4;
+  const highway = type === 14 || type === 47;
+  const mega = type === 47;
+  const roadWidth = type === 1 ? 0.58 : mega ? 1.0 : 0.94;
+  const segs = highway
+    ? lod === 0
+      ? 18
+      : lod === 1
+        ? 10
+        : 6
+    : lod === 0
+      ? 12
+      : lod === 1
+        ? 7
+        : 4;
 
+  const prevLift = b.lift || 0;
+  let heightAt: ArcHeightFn | null = null;
+  if (elevFn && !bridge) {
+    b.lift = 0;
+    const rawH: number[] = [];
+    for (let k = 0; k <= segs; k++) {
+      const phi = (k / segs) * Math.PI * 0.5;
+      const p = arcPoint(x, z, sx, sz, 0.5, phi);
+      const nx = -Math.sin(phi) * sx;
+      const nz = -Math.cos(phi) * sz;
+      rawH.push(roadDeckHeight(elevFn, p.px, p.pz, nx, nz, roadWidth));
+    }
+    const smoothH = smoothPinned(rawH, 3);
+    // Keep the entire cross-section level at each phi so both tile-edge seams
+    // match neighboring straight/curved roads with zero vertical tear.
+    heightAt = (_r: number, phi: number): number => {
+      const f = clamp((phi / (Math.PI * 0.5)) * segs, 0, segs);
+      const k0 = Math.min(segs - 1, Math.floor(f));
+      const frac = f - k0;
+      return smoothH[k0] + (smoothH[k0 + 1] - smoothH[k0]) * frac;
+    };
+    // Smooth, pitched curved embankment skirt hugging the bend directly under the deck.
+    const embSegs = segs;
+    const dPhi = (Math.PI * 0.5) / embSegs;
+    const tanHalf = Math.tan(dPhi * 0.5);
+    const embW = roadWidth + 0.02;
+    const rIn = Math.max(0.01, 0.5 - embW * 0.5);
+    const rOut = 0.5 + embW * 0.5;
+    const rm = (rIn + rOut) * 0.5;
+    const rw = rOut - rIn;
+    for (let k = 0; k < embSegs; k++) {
+      const phi0 = k * dPhi;
+      const phi1 = (k + 1) * dPhi;
+      const phi = (k + 0.5) * dPhi;
+      const p = arcPoint(x, z, sx, sz, rm, phi);
+      const pIn = arcPoint(x, z, sx, sz, rIn, phi);
+      const pOut = arcPoint(x, z, sx, sz, rOut, phi);
+      const h0 = heightAt(rm, phi0);
+      const h1 = heightAt(rm, phi1);
+      const hm = (h0 + h1) * 0.5;
+      const minG = Math.min(
+        Math.max(0, elevFn(p.px, p.pz)),
+        Math.max(0, elevFn(pIn.px, pIn.pz)),
+        Math.max(0, elevFn(pOut.px, pOut.pz)),
+        h0,
+        h1,
+      );
+      const botY = Math.max(-0.2, minG - 0.55);
+      const embH = hm - botY;
+      if (embH > 0.04) {
+        const pitch = clamp(Math.atan2(h1 - h0, 0.5 * dPhi), -0.45, 0.45);
+        const len = (2 * rOut * tanHalf) / Math.max(0.75, Math.cos(pitch)) + 0.008;
+        addPitched(b, 'box', p.px, hm, p.pz, 0.02 - embH * 0.5, len, embH, rw, EMBANKMENT, p.angle, pitch);
+      }
+    }
+  }
+
+  try {
   if (type === 1) {
     emitArcStrip(
       b,
@@ -362,6 +537,7 @@ function drawCurvedRoad(
       bridge ? 0.72 : 0.83,
       bridge ? 0xd8d3b9 : 0xc7c9bb,
       lod < 2 ? 3 : 2,
+      heightAt,
     );
     emitArcStrip(
       b,
@@ -377,9 +553,10 @@ function drawCurvedRoad(
       0.57,
       ROAD_TAR,
       lod < 2 ? 3 : 2,
+      heightAt,
     );
     if (lod < 2) {
-      emitArcDashes(b, x, z, sx, sz, 'box', 0.056, 0.006, 0, 0.021, ROAD_YELLOW, 0.15);
+      emitArcDashes(b, x, z, sx, sz, 'box', 0.056, 0.006, 0, 0.021, ROAD_YELLOW, 0.15, heightAt);
       if (!lod) {
         for (const side of [-1, 1]) {
           emitArcStrip(
@@ -396,6 +573,7 @@ function drawCurvedRoad(
             0.014,
             ROAD_WHITE,
             1,
+            heightAt,
           );
         }
       }
@@ -432,6 +610,7 @@ function drawCurvedRoad(
       b.add('box', px, -0.115, pz, 0.117, 0.33, 0.088, 0xaab5bb, angle);
     }
   }
+  const deckRings = highway ? (lod === 0 ? 6 : lod === 1 ? 4 : 2) : lod < 2 ? 4 : 2;
   emitArcStrip(
     b,
     x,
@@ -443,19 +622,33 @@ function drawCurvedRoad(
     0.046,
     0.048,
     0,
-    0.94,
-    STREET_ASPHALT,
-    lod < 2 ? 4 : 2,
+    mega ? 1 : 0.94,
+    mega ? 0x384660 : STREET_ASPHALT,
+    deckRings,
+    heightAt,
   );
   if (lod === 2) return;
 
+  if (mega) {
+    for (const side of [-1, 1]) {
+      emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.114, 0.09, side * 0.482, 0.036, 0xced4d5, 1, heightAt);
+      emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.074, 0.007, side * 0.452, 0.011, WHITE, 1, heightAt);
+      for (const lane of [0.145, 0.252, 0.359]) {
+        emitArcDashes(b, x, z, sx, sz, 'box', 0.074, 0.008, side * lane, 0.012, WHITE, 0.145, heightAt);
+      }
+      emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.075, 0.009, side * 0.034, 0.012, 0xffc140, 1, heightAt);
+    }
+    emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.104, 0.068, 0, 0.04, 0xb8c2ca, 1, heightAt);
+    return;
+  }
+
   for (const side of [-1, 1]) {
     if (bridge || type === 14) {
-      emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.112, 0.086, side * 0.454, 0.043, 0xced4d5, 1);
+      emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.112, 0.086, side * 0.454, 0.043, 0xced4d5, 1, heightAt);
     }
-    emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.074, 0.007, side * 0.407, 0.014, WHITE, 1);
+    emitArcStrip(b, x, z, sx, sz, segs, 'box', 0.074, 0.007, side * 0.407, 0.014, WHITE, 1, heightAt);
     if (type !== 12) {
-      emitArcDashes(b, x, z, sx, sz, 'box', 0.074, 0.008, side * 0.213, 0.018, WHITE, 0.16);
+      emitArcDashes(b, x, z, sx, sz, 'box', 0.074, 0.008, side * 0.213, 0.018, WHITE, 0.16, heightAt);
     }
   }
 
@@ -467,16 +660,17 @@ function drawCurvedRoad(
       (dir === 1 && sz === -1) ||
       (dir === 3 && sz === 1);
     const { px, pz, angle } = arcPoint(x, z, sx, sz, 0.5, Math.PI * 0.25);
+    const ay = heightAt ? heightAt(0.5, Math.PI * 0.25) : 0;
     const flowAngle = reverse ? angle + Math.PI : angle;
     const c = Math.cos(flowAngle);
     const s = Math.sin(flowAngle);
-    b.add('box', px - 0.07 * c, 0.077, pz + 0.07 * s, 0.44, 0.01, 0.059, WHITE, flowAngle);
+    b.add('box', px - 0.07 * c, ay + 0.077, pz + 0.07 * s, 0.44, 0.01, 0.059, WHITE, flowAngle);
     for (let k = 0; k < 5; k++) {
       const off = 0.087 + k * 0.04;
       b.add(
         'box',
         px + off * c,
-        0.077,
+        ay + 0.077,
         pz - off * s,
         0.044,
         0.011,
@@ -500,7 +694,11 @@ function drawCurvedRoad(
       type === 13 ? 0.076 : 0.045,
       type === 13 ? AVENUE_MEDIAN : STREET_YELLOW,
       1,
+      heightAt,
     );
+  }
+  } finally {
+    b.lift = prevLift;
   }
 }
 
@@ -533,10 +731,84 @@ function onSweep(b: SweepBend, t: number): PathSample {
   const dz = az * u * u + 2 * (bz - az) * u * t + (0.5 - bz) * t * t;
   return { x: x + sx * px, z: z + sz * pz, heading: Math.atan2(-dz * sz, dx * sx) };
 }
-function drawSweep(b: TrainRecipeBuilder, bend: SweepBend, lod: number): void {
+function angleDelta(a: number, b: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+function drawSweep(
+  b: TrainRecipeBuilder,
+  bend: SweepBend,
+  lod: number,
+  elevFn?: ElevFn | null,
+): void {
   const { type, rail, x, z } = bend;
-  const n = lod === 2 ? 3 : 8;
+  const highway = !rail && (type === 14 || type === 47);
+  const mega = !rail && type === 47;
+  const roadWidth = rail ? 0.64 : type === 1 ? 0.58 : mega ? 1.0 : 0.94;
+  const n = highway
+    ? lod === 0
+      ? 16
+      : lod === 1
+        ? 10
+        : 4
+    : lod === 0
+      ? 12
+      : lod === 1
+        ? 8
+        : 4;
   const points = Array.from({ length: n + 1 }, (_, k) => onSweep(bend, k / n));
+  const graded = Boolean(elevFn && !rail);
+  const heights = graded
+    ? smoothPinned(
+        points.map((p) =>
+          roadDeckHeight(elevFn!, p.x, p.z, Math.sin(p.heading), Math.cos(p.heading), roadWidth),
+        ),
+        3,
+      )
+    : null;
+  const prevLift = b.lift || 0;
+  if (graded) {
+    b.lift = 0;
+    // Continuous pitched embankment skirt underneath the diagonal sweep (no flat stair-steps).
+    const hw = roadWidth * 0.5 + 0.01;
+    const step = Math.max(1, Math.floor(n / 8));
+    for (let k = 0; k < n; k += step) {
+      const k1 = Math.min(n, k + step);
+      const p0 = points[k];
+      const p1 = points[k1];
+      const mx = (p0.x + p1.x) * 0.5;
+      const mz = (p0.z + p1.z) * 0.5;
+      const dx = p1.x - p0.x;
+      const dz = p1.z - p0.z;
+      const segLen = Math.hypot(dx, dz);
+      if (segLen < 1e-4) continue;
+      const nx = Math.sin(p0.heading);
+      const nz = Math.cos(p0.heading);
+      const h0 = heights![k];
+      const h1 = heights![k1];
+      const hm = (h0 + h1) * 0.5;
+      const minG = Math.min(
+        Math.max(0, elevFn!(mx, mz)),
+        Math.max(0, elevFn!(mx - nx * hw, mz - nz * hw)),
+        Math.max(0, elevFn!(mx + nx * hw, mz + nz * hw)),
+        h0,
+        h1,
+      );
+      const botY = Math.max(-0.2, minG - 0.55);
+      const embH = hm - botY;
+      if (embH > 0.04) {
+        const turn = angleDelta(p0.heading, p1.heading);
+        const yaw = Math.atan2(-dz, dx);
+        const pitch = clamp(Math.atan2(h1 - h0, segLen), -0.45, 0.45);
+        const len3D = (segLen + 0.015 + turn * hw * 0.6) / Math.max(0.75, Math.cos(pitch));
+        addPitched(b, 'box', mx, hm, mz, 0.02 - embH * 0.5, len3D, embH, hw * 2, EMBANKMENT, yaw, pitch);
+      }
+    }
+  }
+
   function stripe(
     shape: string,
     offset: number,
@@ -545,32 +817,59 @@ function drawSweep(b: TrainRecipeBuilder, bend: SweepBend, lod: number): void {
     height: number,
     color: number,
     dashed = false,
+    rings = 1,
   ): void {
-    let prev: { u: number; v: number } | undefined;
-    for (let k = 0; k <= n; k++) {
-      const p = points[k],
-        u = p.x + Math.sin(p.heading) * offset,
-        v = p.z + Math.cos(p.heading) * offset;
-      if (prev && (!dashed || k % 4 < 2)) {
-        const dx = u - prev.u,
-          dz = v - prev.v;
-        b.add(
-          shape,
-          (u + prev.u) / 2,
-          y - (k % 2) * 0.0002,
-          (v + prev.v) / 2,
-          Math.hypot(dx, dz) + 0.009 + width * 0.096,
-          height,
-          width,
-          color,
-          Math.atan2(-dz, dx),
-        );
+    const rw = width / rings;
+    for (let ring = 0; ring < rings; ring++) {
+      const lat = offset - width * 0.5 + (ring + 0.5) * rw;
+      let prev: { u: number; v: number; heading: number; h: number; k: number } | undefined;
+      for (let k = 0; k <= n; k++) {
+        const p = points[k];
+        const u = p.x + Math.sin(p.heading) * lat;
+        const v = p.z + Math.cos(p.heading) * lat;
+        const hk = heights ? heights[k] : 0;
+        if (!prev) {
+          prev = { u, v, heading: p.heading, h: hk, k };
+          continue;
+        }
+        const dx = u - prev.u;
+        const dz = v - prev.v;
+        // Guard against inner-edge offset-curve cusps where a wide highway's
+        // half-width exceeds the local radius of curvature: skip backward-folding
+        // samples so yaw never flips 180° (which would invert pitch on hills!).
+        const pPrev = points[prev.k];
+        const cdx = p.x - pPrev.x;
+        const cdz = p.z - pPrev.z;
+        const cLen = Math.max(1e-4, Math.hypot(cdx, cdz));
+        const forward = (dx * cdx + dz * cdz) / cLen;
+        if (forward <= 0.002 && k < n) continue;
+
+        if (!dashed || Math.floor((k * 4) / n) % 2 === 0) {
+          const segDist = Math.hypot(dx, dz);
+          if (segDist > 1e-4 && forward > 0) {
+            const turn = angleDelta(prev.heading, p.heading);
+            const pad = dashed ? 0 : 0.006 + turn * rw * 0.55;
+            const yBias = -((k & 1) * 0.0002 + (ring & 1) * 0.0001);
+            const yaw = Math.atan2(-dz, dx);
+            const mx = (u + prev.u) * 0.5;
+            const mz = (v + prev.v) * 0.5;
+            if (heights) {
+              const dh = hk - prev.h;
+              const hm = (hk + prev.h) * 0.5;
+              const pitch = clamp(Math.atan2(dh, Math.max(segDist, cLen * 0.65)), -0.45, 0.45);
+              const len3D = segDist / Math.max(0.75, Math.cos(pitch)) + pad;
+              addPitched(b, shape, mx, hm, mz, y + yBias, len3D, height, rw, color, yaw, pitch);
+            } else {
+              b.add(shape, mx, y + yBias, mz, segDist + pad, height, rw, color, yaw);
+            }
+          }
+        }
+        prev = { u, v, heading: p.heading, h: hk, k };
       }
-      prev = { u, v };
     }
   }
   if (rail) {
-    stripe('box', 0, 0.033, 0.64, 0.07, 0x978d7b);
+    stripe('box', 0, 0.033, 0.64, 0.07, 0x978d7b, false, lod < 2 ? 3 : 2);
     if (!lod) {
       for (let k = 1; k < n; k += 2) {
         const p = points[k];
@@ -581,33 +880,53 @@ function drawSweep(b: TrainRecipeBuilder, bend: SweepBend, lod: number): void {
     for (const side of [-1, 1]) stripe('box', side * 0.155, 0.089, 0.039, 0.04, 0xdfdacc);
   } else {
     const narrow = type === 1;
-    stripe('paving', 0, 0.018, narrow ? 0.83 : 0.98, 0.043, 0xc7c9bb);
+    const deckRings = highway ? (lod === 0 ? 5 : lod === 1 ? 3 : 2) : lod < 2 ? 3 : 2;
+    if (!highway) {
+      stripe('paving', 0, 0.018, narrow ? 0.83 : 0.98, 0.043, 0xc7c9bb, false, deckRings);
+    }
     stripe(
       'asphalt',
       0,
       0.046,
-      narrow ? 0.57 : 0.94,
+      narrow ? 0.57 : mega ? 1.0 : 0.94,
       narrow ? 0.015 : 0.048,
-      narrow ? ROAD_TAR : STREET_ASPHALT,
+      narrow ? ROAD_TAR : mega ? 0x384660 : STREET_ASPHALT,
+      false,
+      deckRings,
     );
     if (lod < 2) {
       const top = narrow ? 0.056 : 0.074;
-      for (const side of [-1, 1]) {
-        stripe('box', side * (narrow ? 0.257 : 0.405), top, 0.016, 0.005, WHITE);
-        if (!narrow) stripe('box', side * 0.21, top, 0.016, 0.005, WHITE, true);
-        if (type === 14) stripe('box', side * 0.452, 0.113, 0.04, 0.086, 0xcbd1d6);
+      if (mega) {
+        for (const side of [-1, 1]) {
+          stripe('box', side * 0.482, 0.114, 0.036, 0.09, 0xced4d5);
+          stripe('box', side * 0.452, top, 0.011, 0.007, WHITE);
+          for (const lane of [0.145, 0.252, 0.359]) {
+            stripe('box', side * lane, top, 0.012, 0.008, WHITE, true);
+          }
+          stripe('box', side * 0.034, top + 0.001, 0.012, 0.009, STREET_YELLOW);
+        }
+        stripe('box', 0, 0.104, 0.04, 0.068, 0xb8c2ca);
+      } else {
+        for (const side of [-1, 1]) {
+          stripe('box', side * (narrow ? 0.257 : 0.405), top, 0.016, 0.005, WHITE);
+          if (!narrow && type !== 12) stripe('box', side * 0.21, top, 0.016, 0.005, WHITE, true);
+          if (type === 14) stripe('box', side * 0.454, 0.112, 0.043, 0.086, 0xced4d5);
+        }
+        if (type !== 12) {
+          stripe(
+            'box',
+            0,
+            type === 13 ? 0.082 : top,
+            type === 13 ? 0.076 : type === 14 ? 0.045 : 0.024,
+            type === 13 ? 0.027 : 0.008,
+            type === 13 ? AVENUE_MEDIAN : type === 14 ? STREET_YELLOW : ROAD_YELLOW,
+            narrow,
+          );
+        }
       }
-      stripe(
-        'box',
-        0,
-        top,
-        type === 13 ? 0.072 : 0.024,
-        0.008,
-        type === 13 ? AVENUE_MEDIAN : ROAD_YELLOW,
-        narrow,
-      );
     }
   }
+  if (graded) b.lift = prevLift;
 }
 
 export function drawBend(
@@ -618,16 +937,17 @@ export function drawBend(
   i: number,
   rail: boolean,
   lod = 0,
+  elevFn?: ElevFn | null,
 ): boolean {
   const bend = bendAt(city, i, rail);
   if (!bend) return false;
   const sweep = diagonal(city, bend);
   if (sweep) {
-    drawSweep(b, sweep, lod);
+    drawSweep(b, sweep, lod, elevFn);
     return true;
   }
   if (rail) drawCurvedRail(b, city, x, z, bend, lod);
-  else drawCurvedRoad(b, city, x, z, i, bend, lod);
+  else drawCurvedRoad(b, city, x, z, i, bend, lod, elevFn);
   return true;
 }
 

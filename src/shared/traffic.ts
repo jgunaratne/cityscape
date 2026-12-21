@@ -58,7 +58,8 @@ export interface TrafficSummary {
 
 const GRID = N * N;
 const steps = [1, N, -1, -N] as const;
-const weight = (t: number): number => (t >= 14 ? 2 : t === 13 ? 3 : t === 12 ? 4 : 5);
+const weight = (t: number): number =>
+  t === 47 ? 1 : t >= 14 ? 2 : t === 13 ? 3 : t === 12 ? 4 : 5;
 
 // Dijkstra from all job access points in one district. Use small integer
 // travel times and bucket queues, so rebuilding the network stays bounded.

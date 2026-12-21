@@ -12,6 +12,7 @@ import { densities, zoneGroup, housing, employment } from '../shared/zoning.ts';
 import { BRIDGE_STYLES } from '../shared/bridgeStyles.ts';
 import { score } from '../audio/music.ts';
 import { towerParcels, towerSite } from '../render/buildings/towerParcels.ts';
+import { isHillTunnel } from '../render/transport/gradedRoad.ts';
 import {
   createElement,
   ChevronDown,
@@ -381,6 +382,7 @@ export function panelMarkup(
           ['traffic', 'Traffic'],
           ['zones', 'Zones'],
           ['access', 'Road access'],
+          ['water', 'Water and pipes'],
           ['transit', 'Transit and subways'],
           ['underground', 'Underground'],
           ...Object.entries(civicLayers),
@@ -390,7 +392,7 @@ export function panelMarkup(
               `<button class="row" data-layer="${v}" aria-pressed="${view.layer === v || (!v && !view.layer)}">${l}${activeLayer === v ? icon('Check', 17) : ''}</button>`,
           )
           .join('')}
-      </div><p>${Object.hasOwn(civicLayers, activeLayer) ? '' : activeLayer === 'traffic' ? 'Green: under 25% · Yellow: 25–44% · Orange: 45–69% · Red: 70%+. Click a road to inspect peak-hour trips.' : activeLayer === 'transit' ? 'Cyan: bus stops · Orange: rail · Violet: subway · White: stations' : activeLayer === 'zones' ? 'Green: homes · Blue: commerce · Yellow: industry · Purple: mixed use' : activeLayer === 'access' ? 'Green: within two lots of a road. Red: too far away.' : 'See the landscape without overlays.'}</p>
+      </div><p>${Object.hasOwn(civicLayers, activeLayer) ? '' : activeLayer === 'traffic' ? 'Green: under 25% · Yellow: 25–44% · Orange: 45–69% · Red: 70%+. Click a road to inspect peak-hour trips.' : activeLayer === 'transit' ? 'Cyan: bus stops · Orange: rail · Violet: subway · White: stations' : activeLayer === 'zones' ? 'Green: homes · Blue: commerce · Yellow: industry · Purple: mixed use' : activeLayer === 'water' ? 'Cyan: towers & pumps · Blue: pressurized pipes · Amber: dry pipes · Aqua: hydrated (6-tile reach) · Red: unpiped zones' : activeLayer === 'access' ? 'Green: within two lots of a road. Red: too far away.' : 'See the landscape without overlays.'}</p>
       ${choose('centerPlan', 'Plan downtown density', 'Preview high, medium and low bands')}<h3>Explore this city</h3><div id="places">${(geographies[city.terrainId]?.places.map((p) => p[0]) ?? ['Port Azure', 'North Ridge', 'Pine Lake', 'South Coast']).map((name, i) => `<button class="row" data-place="${i}">${i === 0 ? 'City center' : name}</button>`).join('')}</div>`,
       ];
     }
@@ -451,9 +453,15 @@ export function panelMarkup(
                   ? 'Road over rail'
                   : id === TILE.RAIL && terrainOf(city).water(x, z)
                     ? 'Rail bridge'
-                    : id
-                      ? TOOLS[id].name
-                      : terrainOf(city).terrainName(x, z),
+                    : isHillTunnel(city, x, z, id)
+                      ? id === TILE.FREEWAY || id === TILE.MEGA_HIGHWAY
+                        ? 'Highway tunnel'
+                        : 'Road tunnel'
+                      : id === TILE.RES && terrainOf(city).water(x, z)
+                        ? 'Houseboat'
+                        : id
+                          ? TOOLS[id].name
+                          : terrainOf(city).terrainName(x, z),
         `${line('Location', `${x + 1}, ${z + 1}`)}${building}${isRoadType(id) || city.over[tile] ? line('Estimated peak trips', fmt(Math.round(city.trips[tile]))) : ''}${isRoadType(id) ? line('Road congestion', city.traffic[tile] + '%') : ''}${city.over[tile] ? line('Elevated congestion', city.elevatedTraffic[tile] + '%') : ''}${cap || jobs ? line('Local congestion', city.localTraffic[tile] + '%') : ''}${size > 1 ? line('Footprint', `${size} × ${size}`) : ''}${cap ? line('Residents', fmt(cap)) : ''}${jobs ? line('Jobs', fmt(jobs)) : ''}${city.crossing[tile] ? '<p>Road overpass with rail below. Bulldoze once to remove the road deck and leave the track.</p>' : ''}${id ? `<p>${siteDescription(TOOLS[id], size)}</p>` : ''}${id > 1 && id !== TILE.RAIL ? line('Road access', city.access[tile] ? 'Connected' : 'Out of reach') : ''}${isZone(id) ? `<p class="lot-status" id="lotStatus" role="status">${city.zoneStatus(tile)}</p>${!city.level[tile] && city.constructionBlocker(tile) ? '<button data-open="growth" class="row">Resolve growth →</button>' : ''}` : ''}
       ${zoneScores(city, tile)}${extras.map((t) => line('Network', TOOLS[t].name)).join('')}${id || extras.length ? `<button id="clearTile" class="row">Bulldoze ${size > 1 ? 'entire site' : 'this lot'} · ${cash(5 * size * size)}</button>` : `<p>Choose a tool below to build here.</p>`}`,
       ];
@@ -540,6 +548,8 @@ const symbols: Record<number, IconName> = {
   27: 'GraduationCap',
   28: 'University',
   46: 'TrainTrack',
+  47: 'Gauge',
+  48: 'Anchor',
   36: 'Gauge',
   37: 'BetweenVerticalStart',
   38: 'Landmark',
@@ -572,6 +582,8 @@ const shortLabels: Record<number, string> = {
   25: 'Shipping',
   26: 'Beach',
   46: 'Elevated',
+  47: '8-lane hwy',
+  48: 'Pier',
   36: 'High speed',
   37: 'Portal',
   40: 'Fire',

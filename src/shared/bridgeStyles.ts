@@ -9,4 +9,4 @@ export const BRIDGE_STYLES = [
 ] as const;
 export type BridgeStyle = (typeof BRIDGE_STYLES)[number];
 export const isBridgeTool = (tool: number): boolean =>
-  [1, 12, 13, 14, 15, 17, 36, 46].includes(tool);
+  [1, 12, 13, 14, 15, 17, 36, 46, 47, 62].includes(tool);

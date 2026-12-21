@@ -942,8 +942,8 @@ export function drawJunction(
   const isStreet1 = meta.selfType === 1;
   const isOneWay = meta.selfType === 12;
   const isAvenue = meta.selfType === 13;
-  const isFreeway = meta.high || meta.selfType === 14;
-  const throughW = isStreet1 ? 0.57 : 0.94;
+  const isFreeway = meta.high || meta.selfType === 14 || meta.selfType === 47;
+  const throughW = isStreet1 ? 0.57 : meta.selfType === 47 ? 0.99 : 0.94;
   const halfThrough = throughW * 0.5;
   const branchNarrow = !meta.high && !isStreet1 && meta.branchType === 1;
   const leftNarrow = !meta.high && !isStreet1 && meta.leftType === 1;
@@ -965,7 +965,7 @@ export function drawJunction(
     rightNarrow,
     oEdgeL: leftNarrow ? 0.285 : halfThrough,
     oEdgeR: rightNarrow ? 0.285 : halfThrough,
-    hasBarrier: meta.high || meta.selfType === 14 || bridge,
+    hasBarrier: meta.high || meta.selfType === 14 || meta.selfType === 47 || bridge,
   };
 
   if (meta.high) {

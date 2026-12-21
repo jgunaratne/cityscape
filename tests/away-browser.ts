@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 // Use the real built game with an isolated test server, a short grace period
-// and a mock model. No credentials or actual paid calls are used in this test.
+// and a mock model. No credentials or live Gemini calls are used in this test.
 import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';

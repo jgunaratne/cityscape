@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { City, N } from '../src/shared/sim.ts';
 import { trainLines, pointOnPath, streetPath } from '../src/render/transport/routes.ts';
+import { trainMotion } from '../src/render/motion.ts';
 import { freewayHeight, freewayLink } from '../src/render/transport/freeway.ts';
 import { roadHeight } from '../src/render/transport/transport.ts';
 import { footprint } from '../src/ui/map.ts';
@@ -70,4 +71,33 @@ test('Road heights and lanes join when changing classes, crossing tracks and sha
   line(c, 17, i - 4 * N, i + 4 * N);
   assert.ok(roadHeight(c, 80, 65, true) > 0.5);
   assert.equal(roadHeight(c, 80, 65, false), 0);
+});
+
+test('Trains run through intermediate stations and dwell at each station stop', () => {
+  const c = new City(false);
+  c.money = 100_000;
+  // Build a straight 11-tile track with an intermediate station in the middle
+  // and stations near both ends, plus track continuing beyond.
+  line(c, 17, i - 5, i + 5);
+  c.build(18, [i - 3]);
+  c.build(18, [i]);
+  c.build(18, [i + 3]);
+  const [service] = trainLines(c, [i - 5]);
+  assert.ok(service, 'Expected a single continuous end-to-end train line');
+  assert.equal(service.path.ids.length, 11);
+  assert.equal(service.path.stops?.length, 3);
+  const midStop = service.path.stops![1];
+  let sawBefore = false;
+  let sawStoppedAtMid = false;
+  let sawAfter = false;
+  for (let t = 0; t < 20; t += 0.1) {
+    const m = trainMotion(service.path, t, 2.5, 0, 1.0);
+    if (m.pos < midStop - 1) sawBefore = true;
+    if (m.stopped && Math.abs(m.pos - midStop) < 0.05) sawStoppedAtMid = true;
+    if (m.pos > midStop + 1) sawAfter = true;
+  }
+  assert.ok(
+    sawBefore && sawStoppedAtMid && sawAfter,
+    'Train should stop at and pass through station',
+  );
 });

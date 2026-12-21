@@ -251,6 +251,7 @@ function isMajorCorridorTile(city: City, idx: number): boolean {
   return (
     t === TILE.AVENUE ||
     t === TILE.FREEWAY ||
+    t === TILE.MEGA_HIGHWAY ||
     t === TILE.ONE_WAY ||
     city.over[idx] === TILE.ELEVATED_FREEWAY ||
     (isRoadType(t) && (city.traffic?.[idx] ?? 0) >= 35)
@@ -977,32 +978,46 @@ export function buildNeighborhoodTools(
     return toolFor(role ?? 'res', tiers.get(i) ?? 1);
   });
 
-  // Retain a school in larger growing cities where finances allow, placed in a residential interior.
+  // Retain a 2x2 (4-tile) school campus in larger growing cities where finances allow.
   const wantsSchool =
     ctx.peak >= 6500 &&
     ctx.net > 150 &&
     ctx.schools * 8000 < ctx.pop &&
     budget >= TOOLS[TILE.SCHOOL].cost + 600;
-  let schoolIdx = -1;
   if (wantsSchool) {
+    const lotPos = new Map<number, number>();
+    for (let i = 0; i < lots.length; i++) lotPos.set(lots[i].idx, i);
+    let bestQuad: number[] | null = null;
     let bestSc = -Infinity;
     for (let i = 0; i < lots.length; i++) {
-      if (tools[i] !== TILE.PARK && categoryOf(tools[i]) !== 'res') continue;
-      if (tools[i] === TILE.PARK && tools.filter((t) => t === TILE.PARK).length <= 1) continue;
-      if (housing[tools[i]] && tools.filter((t) => isZone(t) && housing[t]).length <= 1) continue;
-      const l = lots[i];
+      const a = lots[i];
+      const quad = [
+        i,
+        lotPos.get(a.idx + 1) ?? -1,
+        lotPos.get(a.idx + N) ?? -1,
+        lotPos.get(a.idx + N + 1) ?? -1,
+      ];
+      if (quad.some((q) => q < 0)) continue;
+      if (quad.some((q) => tools[q] !== TILE.PARK && categoryOf(tools[q]) !== 'res')) continue;
+      const quadSet = new Set(quad);
+      const remainingParks = tools.filter((t, k) => !quadSet.has(k) && t === TILE.PARK).length;
+      const remainingHomes = tools.filter(
+        (t, k) => !quadSet.has(k) && isZone(t) && housing[t],
+      ).length;
+      if (remainingHomes < 1) continue;
+      if (quad.some((q) => tools[q] === TILE.PARK) && remainingParks < 1) continue;
       const sc =
-        (l.bx === 0 && l.bz === 0 ? 1.5 : 0) +
-        (l.blockInner ? 1.0 : 0) -
-        l.smogExposure * 2.0 -
-        l.existingSchoolPull * 1.5;
+        (a.bx === 0 && a.bz === 0 ? 1.5 : 0) +
+        (a.blockInner ? 1.0 : 0) -
+        a.smogExposure * 2.0 -
+        a.existingSchoolPull * 1.5;
       if (sc > bestSc) {
         bestSc = sc;
-        schoolIdx = i;
+        bestQuad = quad;
       }
     }
-    if (schoolIdx >= 0) {
-      tools[schoolIdx] = TILE.SCHOOL;
+    if (bestQuad) {
+      for (const q of bestQuad) tools[q] = TILE.SCHOOL;
     }
   }
 
@@ -1083,7 +1098,17 @@ export function buildNeighborhoodTools(
       }
 
       let cost = 0;
-      for (const t of finalTools) cost += TOOLS[t].cost;
+      let countedSchool = false;
+      for (const t of finalTools) {
+        if (t === TILE.SCHOOL) {
+          if (!countedSchool) {
+            cost += TOOLS[t].cost;
+            countedSchool = true;
+          }
+        } else {
+          cost += TOOLS[t].cost;
+        }
+      }
       if (cost <= budget) return finalTools;
 
       // Over budget: step down the most expensive downgradable lot.
@@ -1118,7 +1143,13 @@ export function buildNeighborhoodTools(
       }
 
       if (bestDowngrade < 0) return null;
-      working[bestDowngrade] = nextToolForDowngrade;
+      if (working[bestDowngrade] === TILE.SCHOOL) {
+        for (let k = 0; k < working.length; k++) {
+          if (working[k] === TILE.SCHOOL) working[k] = k === bestDowngrade ? TILE.PARK : TILE.RES;
+        }
+      } else {
+        working[bestDowngrade] = nextToolForDowngrade;
+      }
     }
     return null;
   };

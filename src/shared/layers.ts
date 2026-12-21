@@ -13,6 +13,7 @@ export type TileLayerKey =
   | 'over'
   | 'bus'
   | 'under'
+  | 'pipe'
   | 'dir'
   | 'bridgeStyle'
   | 'upperBridgeStyle';
@@ -38,6 +39,7 @@ export interface TileLayerHolder {
   over: Uint8Array;
   bus: Uint8Array;
   under: Uint8Array;
+  pipe: Uint8Array;
   dir: Uint8Array;
   bridgeStyle: Uint8Array;
   upperBridgeStyle: Uint8Array;
@@ -58,6 +60,7 @@ export const TILE_LAYERS: readonly TileLayerDef[] = Object.freeze([
   Object.freeze({ key: 'over', conflictCheck: true }),
   Object.freeze({ key: 'bus', conflictCheck: true }),
   Object.freeze({ key: 'under', conflictCheck: true }),
+  Object.freeze({ key: 'pipe', conflictCheck: true }),
   Object.freeze({ key: 'dir', conflictCheck: true }),
   Object.freeze({ key: 'bridgeStyle', conflictCheck: true }),
   Object.freeze({ key: 'upperBridgeStyle', conflictCheck: true }),
@@ -109,6 +112,7 @@ export function gridSignature(city: TileLayerHolder, topology: boolean): number 
     over,
     bus,
     under,
+    pipe,
     dir,
     crossing,
     site,
@@ -128,9 +132,10 @@ export function gridSignature(city: TileLayerHolder, topology: boolean): number 
       (dir[i] << 24) |
       (crossing[i] << 26);
     const extra =
-      fast[i] |
       (viaduct[i] << 1) |
       (site[i] << 7) |
+      (pipe[i] << 21) |
+      (fast[i] << 22) |
       (topology ? 0 : (bridgeStyle[i] << 15) | (upperBridgeStyle[i] << 18));
     h = Math.imul(h ^ network, 16777619);
     h = Math.imul(h ^ extra, 16777619);

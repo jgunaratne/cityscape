@@ -9,7 +9,7 @@ export const CUT = 0.28;
 type SculptShape = 'twist' | 'taper' | 'slope';
 
 function sculpt(shape: SculptShape, segments = 1): BoxGeometry {
-  const width = segments > 6 ? 3 : 1;
+  const width = segments > 10 ? 4 : 1;
   const mesh = new BoxGeometry(1, 1, 1, width, segments, width);
   const { position, uv, normal } = mesh.attributes;
   for (let i = 0; i < position.count; i++) {
@@ -44,9 +44,9 @@ export function roundFacade(segments: number): CylinderGeometry {
 }
 
 export const towerShapes = {
-  twistGlass: sculpt('twist', 18),
-  twistGlassFar: sculpt('twist', 6),
-  roundGlassFar: roundFacade(10),
-  taperGlass: sculpt('taper'),
-  slopeGlass: sculpt('slope'),
+  twistGlass: sculpt('twist', 28),
+  twistGlassFar: sculpt('twist', 8),
+  roundGlassFar: roundFacade(16),
+  taperGlass: sculpt('taper', 4),
+  slopeGlass: sculpt('slope', 4),
 };

@@ -95,7 +95,7 @@ function isEnoent(error: unknown): boolean {
 // may attach or leave without resetting the timer or cancelling a decision.
 const retention = 7 * 24 * 60 * 60 * 1000;
 const maxCities = 24;
-const restartReason = 'Server restarted. Autopilot stopped to prevent unexpected charges.';
+const restartReason = 'Server restarted. Autopilot paused until you resume.';
 const atLimit = (job: Pick<AwayJob, 'limit' | 'turns' | 'geminiCalls'>): boolean =>
   !!job.limit && (job.turns >= job.limit || job.geminiCalls >= job.limit);
 const canResume = (job: Pick<AwayJob, 'paused' | 'limit' | 'turns' | 'geminiCalls'>): boolean =>
@@ -207,7 +207,7 @@ export class AwayService<TClient extends AwayClient = AwayClient> {
       return null;
     }
     const city = City.load(stored.save);
-    // A restarted process can return progress, but cannot restart billing.
+    // A restarted process can return progress, but requires manual resume.
     const job: AwayJob = {
       ...stored,
       city,

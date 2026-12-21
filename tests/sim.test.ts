@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { City, TOOLS, TILE, N } from '../src/shared/sim.ts';
 import { terrainFor } from '../src/shared/world.ts';
+import { makeChunk } from '../src/render/models.ts';
+import { isHillTunnel, HILL_TUNNEL_ELEV } from '../src/render/transport/gradedRoad.ts';
+import { SkyLife } from '../src/render/skyLife.ts';
+import { OrcaPods } from '../src/render/orcas.ts';
+import { ContainerShips } from '../src/render/ships.ts';
+import * as T from 'three';
 
 const { water, rugged } = terrainFor();
 
@@ -53,7 +59,7 @@ function findWaterTile(city: City): number {
   for (let z = 0; z < N; z++) {
     for (let x = 0; x < N; x++) {
       const idx = idxAt(x, z);
-      if (city.type[idx] === 0 && water(x, z) && !rugged(x, z)) {
+      if (city.type[idx] === 0 && water(x, z) && !rugged(x, z) && city.terrain.bank(x, z) < -1) {
         return idx;
       }
     }
@@ -73,8 +79,8 @@ function findRuggedTile(city: City): number {
   return -1;
 }
 
-test('TOOLS metadata is indexed 0..46 with valid fields, unlocks, and immediate transit tools', () => {
-  assert.equal(TOOLS.length, 47);
+test('TOOLS metadata is indexed 0..62 with valid fields, unlocks, and immediate transit tools', () => {
+  assert.equal(TOOLS.length, 63);
   for (let i = 0; i < TOOLS.length; i++) {
     const t = TOOLS[i];
     assert.equal(t.id, i);
@@ -305,6 +311,99 @@ test('Overlays, track-to-station upgrades, layered demolish, and undo work clean
     assert.equal(city.build(TILE.SUBWAY_TUNNEL, [rugIdx]).error, '');
     assert.equal(city.under[rugIdx], TILE.SUBWAY_TUNNEL);
   }
+});
+
+test('Hilly terrain accepts roads, zones, rail, utilities, and campuses while mountains stay rugged', () => {
+  const city = new City(false);
+  city.money = 200_000;
+  let hillIdx = -1;
+  let mountainIdx = -1;
+  for (let z = 4; z < N - 4; z++) {
+    for (let x = 4; x < N - 4; x++) {
+      const name = city.terrain.terrainName(x, z);
+      const elev = city.terrain.elevation(x, z);
+      if (hillIdx === -1 && name === 'Hills' && elev >= 1.2 && elev < 3.5) {
+        const right = city.terrain.terrainName(x + 1, z);
+        const down = city.terrain.terrainName(x, z + 1);
+        if (right === 'Hills' && down === 'Hills') hillIdx = idxAt(x, z);
+      }
+      if (mountainIdx === -1 && name === 'Mountain') mountainIdx = idxAt(x, z);
+    }
+  }
+  assert.ok(hillIdx >= 0, 'Expected buildable hill tiles in Port Azure');
+  assert.ok(mountainIdx >= 0, 'Expected mountain tiles in Port Azure');
+
+  assert.equal(city.build(TILE.ROAD, [hillIdx]).error, '');
+  assert.equal(city.build(TILE.RES, [hillIdx + 1]).error, '');
+  assert.equal(city.build(TILE.POWER, [hillIdx + N]).error, '');
+  assert.equal(city.build(TILE.RAIL, [hillIdx + N + 1]).error, '');
+  assert.equal(city.type[hillIdx], TILE.ROAD);
+  assert.equal(city.type[hillIdx + 1], TILE.RES);
+  assert.equal(city.type[hillIdx + N], TILE.POWER);
+  assert.equal(city.type[hillIdx + N + 1], TILE.RAIL);
+
+  // Mountain peaks remain rugged on the surface, but accept subway tunnels.
+  assert.match(city.build(TILE.ROAD, [mountainIdx]).error, /rugged/i);
+  assert.match(city.build(TILE.RES, [mountainIdx]).error, /rugged/i);
+  assert.equal(city.build(TILE.SUBWAY_TUNNEL, [mountainIdx]).error, '');
+});
+
+test('Schools occupy 4 tiles (2x2) and 8-lane mega highways upgrade, bridge, and save cleanly', () => {
+  const city = new City(false);
+  city.money = 200_000;
+  const { x, z } = findFlatPatch(city, 10, 6);
+
+  // School is a 4-tile (2x2) campus charged once.
+  const schoolRes = city.build(TILE.SCHOOL, [idxAt(x, z)]);
+  assert.equal(schoolRes.error, '');
+  assert.equal(schoolRes.tiles.length, 4);
+  assert.equal(schoolRes.cost, TOOLS[TILE.SCHOOL].cost);
+  assert.equal(city.stats.schools, 1);
+  assert.equal(city.undo(), true);
+  assert.equal(city.stats.schools, 0);
+
+  // 8-lane mega highway upgrades over road/freeway, carries 640 cap, and survives save/load.
+  const line = [idxAt(x, z + 3), idxAt(x + 1, z + 3), idxAt(x + 2, z + 3)];
+  assert.equal(city.build(TILE.ROAD, line).error, '');
+  const up = city.build(TILE.MEGA_HIGHWAY, line);
+  assert.equal(up.error, '');
+  assert.equal(city.type[line[0]], TILE.MEGA_HIGHWAY);
+  const reloaded = City.load(city.save());
+  assert.equal(reloaded.type[line[0]], TILE.MEGA_HIGHWAY);
+});
+
+test('Shoreline residential zoning allows houseboats while deep open water stays blocked', () => {
+  const city = new City(false);
+  city.money = 100_000;
+  let shoreIdx = -1;
+  let deepIdx = -1;
+  for (let z = 2; z < N - 2; z++) {
+    for (let x = 2; x < N - 2; x++) {
+      if (!city.terrain.water(x, z)) continue;
+      const touchesLand =
+        (!city.terrain.water(x + 1, z) && !city.terrain.rugged(x + 1, z)) ||
+        (!city.terrain.water(x - 1, z) && !city.terrain.rugged(x - 1, z)) ||
+        (!city.terrain.water(x, z + 1) && !city.terrain.rugged(x, z + 1)) ||
+        (!city.terrain.water(x, z - 1) && !city.terrain.rugged(x, z - 1));
+      if (shoreIdx === -1 && touchesLand && city.terrain.bank(x, z) >= -0.55) {
+        shoreIdx = idxAt(x, z);
+      }
+      if (deepIdx === -1 && !touchesLand && city.terrain.bank(x, z) < -1.5) {
+        deepIdx = idxAt(x, z);
+      }
+    }
+  }
+  assert.ok(shoreIdx >= 0, 'Expected shoreline water tile');
+  assert.ok(deepIdx >= 0, 'Expected deep water tile');
+
+  // Shoreline water accepts low-density residential (houseboat) and survives save/load.
+  assert.equal(city.build(TILE.RES, [shoreIdx]).error, '');
+  assert.equal(city.type[shoreIdx], TILE.RES);
+  assert.equal(City.load(city.save()).type[shoreIdx], TILE.RES);
+
+  // Deep water still rejects residential zoning, and shoreline rejects factories.
+  assert.match(city.quote(TILE.RES, [deepIdx]).error, /water/i);
+  assert.match(city.quote(TILE.IND, [shoreIdx]).error, /water/i);
 });
 
 test('Transit requires connected networks (bus via roads, train via rail, subway via tunnels)', () => {
@@ -672,4 +771,302 @@ test('Scale headroom supports 1M+ population with healthy economy, transit, and 
   assert.ok(city.stats.pop > 1_000_000, `Expected >1M pop after growth, got ${city.stats.pop}`);
   assert.ok(city.stats.pop > popBefore, 'Expected functioning growth at megacity scale');
   assert.ok(city.stats.net > 80_000, `Expected lots of money at scale, net=${city.stats.net}`);
+});
+
+test('Piers build on water, Seaports allow water placement, hill roads grade/tunnel, and freeway junctions add onramps', () => {
+  const city = new City(false);
+  city.money = 50000;
+
+  // 1. Pier builds on water and rejects dry land
+  const waterIdx = findWaterTile(city);
+  const dryIdx = findClearLand(city, 1)[0];
+  assert.match(city.build(TILE.PIER, dryIdx).error, /water/i);
+  const pierTiles = [waterIdx, waterIdx + 1];
+  const pierRes = city.build(TILE.PIER, pierTiles);
+  assert.equal(pierRes.error, '');
+  assert.equal(pierRes.tiles.length, 2);
+  assert.equal(city.stats.parks, 2);
+  const pierChunk = makeChunk(city, (waterIdx % N) & ~7, (((waterIdx / N) | 0) & ~7), 0) as unknown as {
+    data: Record<string, unknown>;
+  };
+  assert.ok(pierChunk.data.box);
+  const reloadedPier = City.load(city.save());
+  assert.equal(reloadedPier.type[waterIdx], TILE.PIER);
+  assert.equal(reloadedPier.stats.parks, 2);
+
+  // 2. Seaport builds directly on open water (4x4)
+  let waterSite = -1;
+  for (let z = 4; z < N - 8 && waterSite < 0; z++) {
+    for (let x = 4; x < N - 8 && waterSite < 0; x++) {
+      let ok = true;
+      for (let dz = 0; dz < 4 && ok; dz++) {
+        for (let dx = 0; dx < 4 && ok; dx++) {
+          const i = idxAt(x + dx, z + dz);
+          if (!water(x + dx, z + dz) || city.type[i] !== 0) ok = false;
+        }
+      }
+      if (ok) waterSite = idxAt(x, z);
+    }
+  }
+  assert.ok(waterSite >= 0, 'Expected open 4x4 water patch for seaport');
+  const portRes = city.build(TILE.SEAPORT, waterSite, 4);
+  assert.equal(portRes.error, '');
+  assert.equal(city.stats.seaports, 1);
+  assert.equal(City.load(city.save()).stats.seaports, 1);
+
+  // 3. High-hill road becomes a tunnel and graded hillside road renders smoothly
+  let hillTunnelTile = -1;
+  let gradedTile = -1;
+  for (let z = 2; z < N - 2; z++) {
+    for (let x = 2; x < N - 2; x++) {
+      const idx = idxAt(x, z);
+      if (water(x, z) || rugged(x, z) || city.type[idx] !== 0) continue;
+      const e = city.terrain.elevation(x, z);
+      if (
+        hillTunnelTile < 0 &&
+        e >= HILL_TUNNEL_ELEV &&
+        !rugged(x + 1, z) &&
+        !water(x + 1, z) &&
+        city.terrain.elevation(x + 1, z) < HILL_TUNNEL_ELEV
+      ) {
+        hillTunnelTile = idx;
+      }
+      if (gradedTile < 0 && e > 0.25 && e < HILL_TUNNEL_ELEV) {
+        gradedTile = idx;
+      }
+    }
+  }
+  assert.ok(hillTunnelTile >= 0, 'Expected high-hill tile for tunnel test');
+  assert.ok(gradedTile >= 0, 'Expected mid-hill tile for graded road test');
+  const hx = hillTunnelTile % N;
+  const hz = (hillTunnelTile / N) | 0;
+  assert.equal(city.build(TILE.ROAD, [hillTunnelTile, hillTunnelTile + 1]).error, '');
+  assert.equal(isHillTunnel(city, hx, hz, TILE.ROAD), true);
+  const tunnelChunk = makeChunk(city, hx & ~7, hz & ~7, 0) as unknown as {
+    data: Record<string, { m: number[] }>;
+  };
+  assert.ok(tunnelChunk.data.box);
+  assert.ok(
+    tunnelChunk.data.tunnelGhost && tunnelChunk.data.tunnelGhost.m.length > 0,
+    'Expected semi-transparent tunnelGhost geometry for underground hill tunnel road',
+  );
+  const gx = gradedTile % N;
+  const gz = (gradedTile / N) | 0;
+  assert.equal(city.build(TILE.ROAD, gradedTile).error, '');
+  assert.equal(isHillTunnel(city, gx, gz, TILE.ROAD), false);
+  assert.ok(
+    (makeChunk(city, gx & ~7, gz & ~7, 0) as unknown as { data: Record<string, unknown> }).data.box,
+  );
+
+  // 4. Local road connecting to a freeway emits onramp geometry
+  const patch = findFlatPatch(city, 5, 5);
+  const fx = patch.x + 2;
+  const fz = patch.z + 2;
+  assert.equal(
+    city.build(TILE.FREEWAY, [idxAt(fx - 1, fz), idxAt(fx, fz), idxAt(fx + 1, fz)]).error,
+    '',
+  );
+  const beforeRamp = makeChunk(city, fx & ~7, fz & ~7, 0) as unknown as {
+    data: { box?: { m: number[] } };
+  };
+  const beforeCount = beforeRamp.data.box?.m.length ?? 0;
+  assert.equal(city.build(TILE.ROAD, [idxAt(fx, fz + 1), idxAt(fx, fz + 2)]).error, '');
+  const afterRamp = makeChunk(city, fx & ~7, fz & ~7, 0) as unknown as {
+    data: { box?: { m: number[] } };
+  };
+  assert.ok((afterRamp.data.box?.m.length ?? 0) > beforeCount);
+});
+
+test('SkyLife adds extra balloons and blimps, and flies airplanes only when an airport exists', () => {
+  const city = new City(false);
+  city.money = 100_000;
+  city.peak = 25_000;
+  const scene = new T.Scene();
+  const sky = new SkyLife(scene);
+  sky.refresh(city);
+  sky.update(10, 0, false, 80, 80, city.terrain.elevation);
+
+  assert.equal(sky.balloons.length, 3);
+  assert.ok(sky.balloons.every((b) => b.group.visible));
+  assert.equal(sky.blimps.length, 2);
+  assert.ok(sky.blimps.every((bl) => bl.group.visible));
+  assert.equal(sky.planes.filter((p) => p.group.visible).length, 0);
+
+  const patch = findFlatPatch(city, 8, 8);
+  const apIdx = idxAt(patch.x, patch.z);
+  assert.equal(city.build(TILE.AIRPORT, apIdx, 8).error, '');
+  sky.refresh(city);
+  sky.update(12, 0.5, false, 80, 80, city.terrain.elevation);
+  assert.equal(sky.planes.filter((p) => p.group.visible).length, 3);
+
+  // Hidden in flat 2D mode
+  sky.update(12, 0.5, true, 80, 80, city.terrain.elevation);
+  assert.equal(sky.planes.filter((p) => p.group.visible).length, 0);
+  assert.ok(sky.balloons.every((b) => !b.group.visible));
+  assert.ok(sky.blimps.every((bl) => !bl.group.visible));
+
+  // Demolishing the airport removes active airplanes
+  city.build(TILE.CLEAR, apIdx);
+  sky.refresh(city);
+  sky.update(14, 0, false, 80, 80, city.terrain.elevation);
+  assert.equal(sky.planes.filter((p) => p.group.visible).length, 0);
+
+  // Orca pods spawn in open water and stay strictly on water tiles
+  const orcas = new OrcaPods(scene);
+  orcas.refresh(city);
+  assert.ok(orcas.pods.length >= 1, 'Expected at least one orca pod in open water');
+  orcas.update(5, city);
+  const visibleOrcas = orcas.rigs.filter((r) => r.group.visible);
+  assert.ok(visibleOrcas.length >= 3, 'Expected visible orcas swimming in the pod');
+  for (const r of visibleOrcas) {
+    const ox = Math.round(r.group.position.x);
+    const oz = Math.round(r.group.position.z);
+    assert.equal(city.terrain.water(ox, oz), true);
+  }
+});
+
+test('Trees tool, free cross-type rezoning, shoreline water pumps, and water pipe network work end to end', () => {
+  const city = new City(false);
+  city.money = 50_000;
+
+  // 1. Trees plant on land, reject water, count as green space, and save/load
+  const land = findFlatPatch(city, 22, 6);
+  const treeIdx = idxAt(land.x, land.z);
+  assert.equal(city.build(TILE.TREES, [treeIdx, treeIdx + 1]).error, '');
+  assert.equal(city.stats.parks, 2);
+  assert.match(city.build(TILE.TREES, findWaterTile(city)).error, /water/i);
+
+  // 2. Free rezoning between any zone categories (R -> C -> I -> Mixed -> R)
+  const zIdx = idxAt(land.x + 2, land.z);
+  assert.equal(city.build(TILE.RES, zIdx).error, '');
+  assert.equal(city.build(TILE.COM, zIdx).error, '');
+  assert.equal(city.build(TILE.IND, zIdx).error, '');
+  assert.equal(city.build(TILE.MIXED, zIdx).error, '');
+  assert.equal(city.build(TILE.RES, zIdx).error, '');
+  assert.equal(city.type[zIdx], TILE.RES);
+
+  // 3. Water pump requires shoreline land and supplies 28,000 water
+  const inland = idxAt(land.x + 4, land.z + 2);
+  assert.match(city.build(TILE.WATER_PUMP, inland).error, /next to water/i);
+  const shoreIdx = idxAt(72, 83);
+  assert.equal(city.build(TILE.WATER_PUMP, shoreIdx).error, '');
+  assert.equal(city.stats.waterPumps, 1);
+  assert.equal(city.stats.water, 28_000);
+
+  // 4. Water pipes pressurize via BFS from a tower/pump and hydrate within 6 tiles
+  const towerIdx = idxAt(land.x + 1, land.z + 3);
+  assert.equal(city.build(TILE.POWER, idxAt(land.x, land.z + 3)).error, '');
+  assert.equal(city.build(TILE.WATER, towerIdx).error, '');
+  const farZone = idxAt(land.x + 18, land.z + 3);
+  assert.equal(city.build(TILE.ROAD, idxAt(land.x + 18, land.z + 2)).error, '');
+  assert.equal(city.build(TILE.RES, farZone).error, '');
+
+  // Disconnected pipe stays dry and blocks farZone once pipes are in use
+  assert.equal(city.build(TILE.WATER_PIPE, [idxAt(land.x + 15, land.z + 3)]).error, '');
+  assert.equal(city.pipeWet[idxAt(land.x + 15, land.z + 3)], 0);
+  assert.equal(city.watered[farZone], 0);
+  assert.match(city.constructionBlocker(farZone), /water pipe/i);
+
+  // Connect the pipe run from the water tower to x+14 -> pressurizes x+15 and hydrates farZone!
+  const run: number[] = [];
+  for (let dx = 2; dx <= 14; dx++) run.push(idxAt(land.x + dx, land.z + 3));
+  assert.equal(city.build(TILE.WATER_PIPE, run).error, '');
+  assert.equal(city.pipeWet[idxAt(land.x + 15, land.z + 3)], 1);
+  assert.equal(city.watered[farZone], 1);
+  assert.equal(city.constructionBlocker(farZone), '');
+
+  // Save/load preserves trees, water pumps, and pressurized pipes
+  const loaded = City.load(city.save());
+  assert.equal(loaded.type[treeIdx], TILE.TREES);
+  assert.equal(loaded.stats.waterPumps, 1);
+  assert.equal(loaded.stats.pipes, city.stats.pipes);
+  assert.equal(loaded.pipeWet[idxAt(land.x + 15, land.z + 3)], 1);
+  assert.equal(loaded.watered[farZone], 1);
+
+  // Layered demolish removes surface first, then pipe
+  const underRoad = idxAt(land.x + 18, land.z + 2);
+  assert.equal(loaded.build(TILE.WATER_PIPE, underRoad).error, '');
+  loaded.build(TILE.CLEAR, underRoad);
+  assert.equal(loaded.type[underRoad], 0);
+  assert.equal(loaded.pipe[underRoad], 1);
+  loaded.build(TILE.CLEAR, underRoad);
+  assert.equal(loaded.pipe[underRoad], 0);
+});
+
+test('New special buildings, monuments, solar plant, maglev rail, border roads, and container ships work', () => {
+  const city = new City(false);
+  city.money = 200_000;
+  const patch = findFlatPatch(city, 12, 12);
+  const anchor = idxAt(patch.x, patch.z);
+
+  // 1. All 10 new special buildings & civic monuments build, render, and save/load
+  const newBuildings: readonly [number, number][] = [
+    [TILE.OPERA_HOUSE, 3],
+    [TILE.SPACEPORT, 4],
+    [TILE.BOTANICAL_DOME, 3],
+    [TILE.CONVENTION_CENTER, 4],
+    [TILE.SOLAR, 3],
+    [TILE.OBSERVATORY, 2],
+    [TILE.TRIUMPHAL_ARCH, 2],
+    [TILE.OBELISK, 2],
+    [TILE.CLOCK_TOWER, 1],
+    [TILE.SKY_NEEDLE, 2],
+  ];
+  for (const [kind, sz] of newBuildings) {
+    const res = city.build(kind, anchor, sz);
+    assert.equal(res.error, '', `Failed to build ${TOOLS[kind].name}: ${res.error}`);
+    assert.equal(res.tiles.length, sz * sz);
+    if (kind === TILE.SOLAR) assert.equal(city.stats.power, 18_000);
+    const chunk = makeChunk(city, patch.x & ~7, patch.z & ~7, 0) as unknown as {
+      data: Record<string, unknown>;
+    };
+    assert.ok(chunk.data.box || chunk.data.cylinder || chunk.data.dome);
+    assert.equal(City.load(city.save()).type[anchor], kind);
+    city.undo();
+  }
+
+  // 2. Maglev rail (fast === 2) upgrades ordinary & HSR without downgrading
+  const r0 = idxAt(patch.x, patch.z + 6);
+  const r1 = r0 + 1;
+  assert.equal(city.build(TILE.RAIL, [r0, r1]).error, '');
+  assert.equal(city.fast[r0], 0);
+  assert.equal(city.build(TILE.HIGH_SPEED, [r0, r1]).error, '');
+  assert.equal(city.fast[r0], 1);
+  assert.equal(city.build(TILE.MAGLEV, [r0, r1]).error, '');
+  assert.equal(city.fast[r0], 2);
+  // Attempting to lay ordinary rail or HSR on Maglev cannot downgrade it
+  assert.ok(city.build(TILE.HIGH_SPEED, [r0]).error);
+  assert.equal(city.fast[r0], 2);
+  assert.equal(City.load(city.save()).fast[r0], 2);
+
+  // 3. Border road creates an active neighbor connection & adds regional trade income
+  let edgeIdx = -1;
+  for (let x = 5; x < N - 5; x++) {
+    if (!water(x, 0) && !rugged(x, 0)) {
+      edgeIdx = idxAt(x, 0);
+      break;
+    }
+  }
+  assert.ok(edgeIdx >= 0, 'Expected clear north border tile');
+  const incomeBefore = city.stats.income;
+  assert.equal(city.build(TILE.FREEWAY, edgeIdx).error, '');
+  assert.equal(city.stats.borderRoads, 1);
+  assert.ok(city.stats.income > incomeBefore, 'Expected border road trade income');
+
+  // 4. Container ships appear in open sea only when a seaport exists
+  const scene = new T.Scene();
+  const ships = new ContainerShips(scene);
+  ships.refresh(city);
+  ships.update(5, 0, city);
+  assert.equal(ships.rigs.filter((r) => r.group.visible).length, 0);
+
+  const portAnchor = idxAt(72, 80);
+  assert.equal(city.build(TILE.SEAPORT, portAnchor, 4).error, '');
+  ships.refresh(city);
+  ships.update(5, 0.5, city);
+  assert.ok(ships.rigs.filter((r) => r.group.visible).length >= 1, 'Expected container ship at sea');
+  city.build(TILE.CLEAR, portAnchor);
+  ships.refresh(city);
+  ships.update(6, 0, city);
+  assert.equal(ships.rigs.filter((r) => r.group.visible).length, 0);
 });

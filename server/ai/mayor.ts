@@ -337,7 +337,7 @@ function adjustPlannerScore(cand: PlannerCandidate, city: City): number {
   }
   if (tool === TILE.SCHOOL) {
     if (net < 120 || pop < 1500) return 260;
-    if (schools === 0 && pop >= 3000 && net >= 220) return 890;
+    if (schools === 0 && pop >= 3000 && net >= 220) return 940;
     if (schools * 7500 < pop && net >= 180) return 750;
     return 440;
   }

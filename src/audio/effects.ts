@@ -20,7 +20,7 @@ export interface EffectsView {
 export const soundFor = (t: number): Exclude<SoundName, 'harbor'> =>
   t === 0
     ? 'clear'
-    : t === 1 || (t >= 12 && t <= 15)
+    : t === 1 || (t >= 12 && t <= 15) || t === 47
       ? 'road'
       : (t >= 16 && t <= 20) || t === 36 || t === 37 || t === 46
         ? 'rail'

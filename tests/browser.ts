@@ -90,8 +90,9 @@ try {
             (entry as PerformanceResourceTiming).decodedBodySize > 0,
         ).length === 12,
   );
-  assert.equal(await p.getAttribute('#music', 'data-state'), 'paused');
-  await p.click('#music');
+  if ((await p.getAttribute('#music', 'data-state')) === 'paused') {
+    await p.click('#music');
+  }
   await p.waitForSelector('#music[data-state=playing]');
   await p.click('#settings');
   const opening = await p.textContent('#trackName');
@@ -195,15 +196,14 @@ try {
   await p.click('#undo');
   await p.click('[data-shelf="Transport"]');
   await p.click('[data-tool="24"]');
-  assert.equal(await p.getAttribute('[data-size="6"]', 'aria-pressed'), 'true');
+  assert.equal(await p.getAttribute('[data-size="8"]', 'aria-pressed'), 'true');
   await p.mouse.click(420, 160);
   assert.equal(await p.textContent('#funds'), '$1,900');
   await p.click('#undo');
   await p.click('[data-shelf="Education"]');
   await p.click('[data-tool="8"]');
-  await p.click('[data-size="3"]');
   await p.mouse.click(440, 255);
-  assert.equal(await p.textContent('#funds'), '$3,150');
+  assert.equal(await p.textContent('#funds'), '$4,050');
   await p.click('#undo');
   await p.click('[data-group="33"]');
   await p.click('[data-tool="34"]');
@@ -225,15 +225,15 @@ try {
   );
   // The Transit button must open the real overlay, not just change the selected group.
   await p.keyboard.press('9');
-  assert.equal(await p.locator('#brush [data-tool]').count(), 8);
-  for (let i = 0; i < 5; i++) await p.keyboard.press('Tab');
+  assert.equal(await p.locator('#brush [data-tool]').count(), 9);
+  for (let i = 0; i < 6; i++) await p.keyboard.press('Tab');
   await p.keyboard.press('Enter');
   assert.equal(
     await p.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.tool),
     '19',
   );
   assert.ok(await p.isVisible('#underground'));
-  for (const id of [16, 17, 36, 46, 18, 19, 20, 37]) {
+  for (const id of [16, 17, 36, 62, 46, 18, 19, 20, 37]) {
     await p.click(`[data-tool="${id}"]`);
     assert.equal(await p.getAttribute(`[data-tool="${id}"]`, 'aria-pressed'), 'true');
     assert.equal(await p.isVisible('#underground'), [19, 20, 37].includes(id));

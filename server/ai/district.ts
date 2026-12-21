@@ -40,7 +40,9 @@ interface BestSiteCandidate {
 }
 
 const road = (type: number): boolean =>
-  type === TILE.ROAD || (type >= TILE.ONE_WAY && type <= TILE.FREEWAY);
+  type === TILE.ROAD ||
+  (type >= TILE.ONE_WAY && type <= TILE.FREEWAY) ||
+  type === TILE.MEGA_HIGHWAY;
 const layouts = DISTRICT_ARCHETYPES;
 
 // Every fifth column/row is a street. Sharing a perimeter with an existing
@@ -214,7 +216,11 @@ function propose(
       const rank = (t: number): number => (t === TILE.ROAD ? 0 : isZone(t) ? 2 : 1);
       return rank(a.tool) - rank(b.tool);
     });
-  const cost = actions.reduce((sum, a) => sum + TOOLS[a.tool].cost * a.indices.length, 0);
+  const cost = actions.reduce(
+    (sum, a) =>
+      sum + (a.tool === TILE.SCHOOL ? TOOLS[a.tool].cost : TOOLS[a.tool].cost * a.indices.length),
+    0,
+  );
   const plan = {
     name: layout.name,
     actions,

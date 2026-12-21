@@ -34,6 +34,7 @@ export class Soundtrack {
   audio?: HTMLAudioElement;
   loaded?: number;
   active: { index: number } | null = null;
+  userToggled = false;
 
   constructor(
     volume: number | undefined,
@@ -69,14 +70,21 @@ export class Soundtrack {
     this.onChange();
   }
   toggle(): Promise<void> {
+    this.userToggled = true;
     this.enabled = !this.enabled;
     return this.visibility();
+  }
+  async autoplay(): Promise<boolean> {
+    if (this.enabled || this.userToggled) return this.enabled;
+    this.enabled = true;
+    await this.visibility(true);
+    return this.enabled && this.active !== null;
   }
   select(index: number): Promise<void> {
     this.index = index;
     return this.visibility();
   }
-  async visibility(): Promise<void> {
+  async visibility(silentBlock = false): Promise<void> {
     const token = ++this.sequence;
     if (!this.enabled || document.hidden) {
       this.audio?.pause();
@@ -90,6 +98,7 @@ export class Soundtrack {
     }
     // Missing, corrupt or temporarily unavailable tracks must not silence
     // the entire playlist. A pause, skip or tab change cancels this attempt.
+    let blocked = false;
     for (let attempt = 0; attempt < score.length; attempt++) {
       const index = this.index;
       if (this.loaded !== index || this.audio.error) {
@@ -106,17 +115,24 @@ export class Soundtrack {
         return;
       } catch (error) {
         if (token !== this.sequence) return;
-        if (error instanceof Error && error.name === 'NotAllowedError') break;
         if (
-          typeof error === 'object' &&
-          error !== null &&
-          'name' in error &&
-          (error as { name?: unknown }).name === 'NotAllowedError'
+          (error instanceof Error && error.name === 'NotAllowedError') ||
+          (typeof error === 'object' &&
+            error !== null &&
+            'name' in error &&
+            (error as { name?: unknown }).name === 'NotAllowedError')
         ) {
+          blocked = true;
           break;
         }
         this.index = (index + 1) % score.length;
       }
+    }
+    if (blocked && silentBlock) {
+      this.enabled = false;
+      this.audio?.pause();
+      this.onChange();
+      return;
     }
     this.failed();
   }

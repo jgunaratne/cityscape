@@ -29,7 +29,7 @@ export interface DetailedQuoteResult {
 
 export const specialTools: readonly ToolDef[] = (
   [
-    ['Seaport', 1300, 'Freight docks · Build on flat land next to water. Creates shipping jobs.'],
+    ['Seaport', 1300, 'Freight docks · Build on water or along the shoreline. Creates shipping jobs.'],
     ['Airport', 2600, 'Regional terminal and runway · Adds jobs and attracts businesses.'],
     ['Shipping yard', 450, 'Freight warehouses and container storage · More jobs with a seaport.'],
     ['Public beach', 120, 'Build next to water to attract visitors and improve happiness.'],
@@ -70,18 +70,28 @@ const sizes: Record<number, readonly number[]> = {
   42: [2],
   43: [3],
   44: [4],
-  45: [3],
+  45: [5, 6],
   5: [1, 2, 3],
-  8: [1, 2, 3],
+  8: [2],
   9: [1, 2, 3],
   21: [3, 4],
   22: [3, 4],
-  23: [2, 3],
-  24: [6, 8],
+  23: [4, 6],
+  24: [8, 10],
   25: [1, 2, 3],
   26: [1, 2, 3],
   27: [2, 3],
   28: [3],
+  52: [3],
+  53: [4],
+  54: [3],
+  55: [4],
+  56: [3],
+  57: [2],
+  58: [2],
+  59: [2],
+  60: [1],
+  61: [2],
 };
 const single: readonly number[] = [1];
 export const sizesFor = (t: number): readonly number[] => sizes[t] ?? single;
@@ -93,11 +103,34 @@ export function siteDescription(tool: ToolDef, size: number): string {
 }
 export const siteCost = (tool: ToolDef, size: number): number =>
   Math.ceil((tool.cost * size) / sizesFor(tool.id)[0]);
-// Inclusive code ranges encode the footprint and row-major local offset.
-// The first 14 codes retain their original values for old 3×3 airports.
-const offsets: Record<number, number> = { 1: 0, 2: 1, 3: 5, 6: 14, 8: 50, 4: 114 };
+// Inclusive code ranges encode the footprint and row-major local offset (0..254).
+// Earlier ranges retain their original values for backward-compatible saves.
+const offsets: Record<number, number> = {
+  1: 0,
+  2: 1,
+  3: 5,
+  6: 14,
+  8: 50,
+  4: 114,
+  5: 130,
+  10: 155,
+};
 export const siteSize = (code: number): number =>
-  code >= 114 ? 4 : code >= 50 ? 8 : code >= 14 ? 6 : code >= 5 ? 3 : code > 0 ? 2 : 1;
+  code >= 155
+    ? 10
+    : code >= 130
+      ? 5
+      : code >= 114
+        ? 4
+        : code >= 50
+          ? 8
+          : code >= 14
+            ? 6
+            : code >= 5
+              ? 3
+              : code > 0
+                ? 2
+                : 1;
 export const siteCode = (size: number, k: number): number => (size === 1 ? 0 : offsets[size] + k);
 export const isAnchor = (code: number): boolean => code === offsets[siteSize(code)];
 export function siteTiles(anchor: number, size: number): number[] {
@@ -158,12 +191,21 @@ export function siteQuote(
         city.over[i] ||
         city.viaduct[i] ||
         city.under[i] === 20 ||
-        city.terrain.water(i % N, Math.floor(i / N)) ||
+        (tool.id !== 23 && city.terrain.water(i % N, Math.floor(i / N))) ||
         city.terrain.rugged(i % N, Math.floor(i / N)),
     )
   )
-    return fail('Choose an empty, flat site on land', tiles);
-  if ((tool.id === 23 || tool.id === 26) && shoreDirection(anchor, size, city.terrain.water) < 0)
+    return fail(
+      tool.id === 23 ? 'Choose an empty site on water or shoreline' : 'Choose an empty, flat site on land',
+      tiles,
+    );
+  if (
+    tool.id === 23 &&
+    !tiles.some((i) => city.terrain.water(i % N, Math.floor(i / N))) &&
+    shoreDirection(anchor, size, city.terrain.water) < 0
+  )
+    return fail('Choose water or dry land touching the water', tiles);
+  if (tool.id === 26 && shoreDirection(anchor, size, city.terrain.water) < 0)
     return fail('Choose dry land touching the water', tiles);
   const cost = siteCost(tool, size);
   return {
@@ -177,7 +219,12 @@ export function siteQuote(
 export function validateSites(city: { type: ArrayLike<number>; site: ArrayLike<number> }): void {
   for (let i = 0; i < city.type.length; i++) {
     if (!city.site[i]) {
-      if (city.type[i] !== 21 && city.type[i] !== 22 && sizesFor(city.type[i])[0] > 1)
+      if (
+        city.type[i] !== 8 &&
+        city.type[i] !== 21 &&
+        city.type[i] !== 22 &&
+        sizesFor(city.type[i])[0] > 1
+      )
         throw new Error('Missing campus footprint');
       continue;
     }
@@ -185,7 +232,10 @@ export function validateSites(city: { type: ArrayLike<number>; site: ArrayLike<n
       tiles = wholeSite(city, i);
     if (
       (!sizesFor(city.type[i]).includes(size) &&
-        !(city.type[i] === 24 && size === 3) &&
+        !(city.type[i] === 8 && size === 3) &&
+        !(city.type[i] === 23 && (size === 2 || size === 3)) &&
+        !(city.type[i] === 24 && (size === 3 || size === 6)) &&
+        !(city.type[i] === 45 && size === 3) &&
         !([21, 22].includes(city.type[i]) && size === 2)) ||
       !tiles.length ||
       tiles.some((j, k) => city.site[j] !== siteCode(size, k) || city.type[j] !== city.type[i])

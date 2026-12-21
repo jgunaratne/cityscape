@@ -34,6 +34,7 @@ test('Different worlds can be simulated and saved independently of the displayed
       !ny.type[i] &&
       !la.type[i] &&
       ny.terrain.water(i % N, Math.floor(i / N)) &&
+      ny.terrain.bank(i % N, Math.floor(i / N)) < -1 &&
       !la.terrain.water(i % N, Math.floor(i / N)) &&
       !la.terrain.rugged(i % N, Math.floor(i / N)),
   );
