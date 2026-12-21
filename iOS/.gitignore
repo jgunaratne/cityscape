@@ -1,0 +1,10 @@
+# Copied raw game assets (populate with ./scripts/sync-assets.sh)
+Cityscape/Resources/GameAssets/
+
+# Xcode build artifacts and user state
+build/
+DerivedData/
+*.xcuserdata
+xcuserdata/
+*.xcworkspace
+.DS_Store

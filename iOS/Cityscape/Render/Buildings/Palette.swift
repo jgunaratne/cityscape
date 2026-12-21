@@ -1,0 +1,32 @@
+import Foundation
+
+// Shared architectural color swatches reused across procedural building builders.
+enum BuildingPalette {
+  static let white: UInt32 = 0xfbf9e6
+  static let trim: UInt32 = 0xe2e7df
+  static let red: UInt32 = 0xe84b27
+
+  static let plaster: [UInt32] = [
+    0xffedc5, 0xffdda8, 0xfff5dc, 0xf3b77c, 0xf2f7e9, 0xffce87, 0xf7e0c9,
+  ]
+  static let sandStone: [UInt32] = [
+    0xf2dfc0, 0xe8cfb0, 0xebd9be, 0xf5e8d0, 0xead5b4,
+  ]
+  static let brick: [UInt32] = [
+    0xd2704e, 0xc46042, 0xdf8258, 0xb8583e, 0xcf7a58,
+  ]
+  static let windows: [UInt32] = [
+    0x408fbe, 0x4aa7c6, 0x3187a9, 0x3e819e, 0x4592c5, 0x68baba, 0x5480a3,
+  ]
+  static let tealGlass: [UInt32] = [
+    0x2a8f9d, 0x359ea8, 0x1e7488, 0x4aa7c6, 0x3187a9, 0x3c91b5, 0x5480a3,
+  ]
+  static let roofs: [UInt32] = [
+    0xe85c37, 0x346887, 0xeb8146, 0x437089, 0xb84837, 0x557ba0, 0xf79546, 0x3a9385, 0xde5231,
+  ]
+  static let slate: [UInt32] = [0x3c4d5e, 0x47596b, 0x2f3e4e, 0x56697a]
+  static let copper: [UInt32] = [0xc97b4b, 0xd48a54, 0xb8683c, 0xdf9c62]
+  static let awnings: [UInt32] = [0xe85c37, 0x2a8f9d, 0xeb9b38, 0x3b6fa0, 0xc44b3b, 0x3a9385]
+  static let blooms: [UInt32] = [0xf46d5b, 0xffcf4d, 0xf38fb3, 0xa8e05f, 0xff9a44]
+  static let hedges: [UInt32] = [0x3b8c47, 0x4ca350, 0x328246]
+}
