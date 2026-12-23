@@ -1,0 +1,836 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5D0040EBD5746404D9507A09 /* ZoneboroughApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0FBCA49D195F05C7AABBC6A /* ZoneboroughApp.swift */; };
+		8975DB0130E39CD14B58314C /* SoundEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5216E891D6AE7334F1C5084 /* SoundEffects.swift */; };
+		4C934109DE611E767844A6BF /* Soundtrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 040AF159A507C42FA553A93C /* Soundtrack.swift */; };
+		4565B8476D1B9E8885654D24 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B39876DB092A82860D682 /* AppSettings.swift */; };
+		4B5B9065256435EAB8A5CDE1 /* CityBackupDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165E07827F1968109B5F8CEF /* CityBackupDocument.swift */; };
+		0ADF0876528E099DBDEAF45F /* CityRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CD2EECA4EF61825999C098B /* CityRenderer.swift */; };
+		B0AEC2803643CCA69E8717DC /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5652ECB8524DC1C289DB9F6A /* Environment.swift */; };
+		86027BD93638B2CAEAF841EC /* Illumination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BFEF17FA4555FCA3BE09C2 /* Illumination.swift */; };
+		CF3CC03A5811CA669F312714 /* MetalCityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BEC13818467CBB9C7A871C /* MetalCityView.swift */; };
+		17161021BEC4E9EB53EBAD2A /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2001AA9E55CBF202239D43F4 /* Models.swift */; };
+		2A4F0809995044D17DAA0CB6 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFA48EDFF3FE676950160AD /* Motion.swift */; };
+		CAD906BDFDFCA3AA6182E4E4 /* Orcas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3BE8DABB6FE060F2C585B3 /* Orcas.swift */; };
+		8DF48459D5C276CC908803F4 /* Primitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD629C898CE89D9B3E0733B5 /* Primitives.swift */; };
+		6B828B3BF74D8B02A973D53A /* Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575F883A165B1E79793FE334 /* Recipe.swift */; };
+		1851F53D12B5B00714BF2128 /* RenderMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9584971A300BEB2DF2F140 /* RenderMath.swift */; };
+		71C9E2FF74DE8832AB8BEEE2 /* SceneryCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A345F54A751C20A5870C2918 /* SceneryCache.swift */; };
+		649160DD2073D4F7433E30A5 /* Ships.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18578CCA8C59D591A9A35FAF /* Ships.swift */; };
+		F8B709AA098F93064A72DDF8 /* SkyAndLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FEC142BDC0ADF0EC413F87D /* SkyAndLighting.swift */; };
+		860AB692D505BA7B94F02515 /* SkyLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2ABABB2CFDCAE849A476C9 /* SkyLife.swift */; };
+		C81370DE86EF9E1DD5501C8E /* Surfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99EEAD91232A9E3E77502350 /* Surfaces.swift */; };
+		0F6219595DA0117C76953032 /* UndergroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EFBFF55FE790203CDF4FFC6 /* UndergroundView.swift */; };
+		C973DE1C514A2A4DCC606D19 /* Waterfront.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4AD92DD09810FA53D31D952 /* Waterfront.swift */; };
+		4FE628144D9BEDB432E8DB17 /* Architecture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B1AB236828880F626F86F0 /* Architecture.swift */; };
+		2B4ACDFDD91248754BF6BF0B /* BuildingStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23F9C5C0FACB121B9B06006E /* BuildingStyles.swift */; };
+		EEDFCF089680E62F79A4C204 /* CampusBuildings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D280713F602F14CCE3B3C7F6 /* CampusBuildings.swift */; };
+		E3906938391C10BC61AA9773 /* CivicBuildings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F2EFB34E5002D325AAF2B60 /* CivicBuildings.swift */; };
+		BE54E348C8644D0BDBF2BBB6 /* Density.swift in Sources */ = {isa = PBXBuildFile; fileRef = 988BF87D765A8A68CB04C4E7 /* Density.swift */; };
+		62FE7EB0A033DB2AAFEE4D15 /* DistrictStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A23257A2FC6276C78482C8 /* DistrictStyles.swift */; };
+		199CDF119E048346906FFBCB /* Homes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10B9B81E70B10E9C4A873A3 /* Homes.swift */; };
+		F36FADF68B17D4C4F954388E /* Houseboat.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A9AFECB2EC20C0FCD2133C /* Houseboat.swift */; };
+		D31A5D5FF29CF1721498C1F3 /* Landmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FDB76D910241DE0B874A701 /* Landmarks.swift */; };
+		2C92B64179D24B88A9580FAC /* Monuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 823ACA9E59EB218E832C9735 /* Monuments.swift */; };
+		93B249AE87471D8211F88F64 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F45FDCAB9DA9204DB3013F5 /* Palette.swift */; };
+		D97807107C6416971216E8C1 /* Pier.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4B14CF57BEF3A29010C502 /* Pier.swift */; };
+		F5C0CF884B606748EF3AE5FC /* PowerPlants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB27CB123017EDD64A3A6DEE /* PowerPlants.swift */; };
+		297D55530723A563B044AB64 /* RegionalLandmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1491E5EB51E5E02F4B1C0B40 /* RegionalLandmarks.swift */; };
+		9197D0BA86E3C43E792EEF38 /* Skyscrapers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1607127140183DFA27A929F9 /* Skyscrapers.swift */; };
+		E8E420ADD5F10D637499EDBE /* TowerHeight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09CE151BBF3E7D16E4265A3 /* TowerHeight.swift */; };
+		BDE3DC47EBD1863221DD78EA /* TowerParcels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DF6E7133C03C408F53A2B5 /* TowerParcels.swift */; };
+		8997527A46495C0AFB260A0B /* WindowDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE832418E624BE982B29419E /* WindowDetails.swift */; };
+		D56CE28F7BD1F2CDD0A51790 /* ZoneboroughShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = D7BA7698F9E1E511E9187FD2 /* ZoneboroughShaders.metal */; };
+		91060C9D18150499E0F48A81 /* BridgeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2EEF610D6C170E0CA7FA6C3 /* BridgeArt.swift */; };
+		0EB20D0F54D60C9A795AB00F /* BridgeRuns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB19772B79370EC46E58289 /* BridgeRuns.swift */; };
+		E4CB8458774E7DA230A608BA /* Curves.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75433E0898CBC7FE832ED593 /* Curves.swift */; };
+		179FA17980D00FC2C342665D /* Express.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567E0E9A01D73E99C79C3CAC /* Express.swift */; };
+		B993FA302C2CF0A6161974DF /* Freeway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC5A1B3AF844FE6AFD7A344 /* Freeway.swift */; };
+		2C7242B38D3F51690DBE37BD /* GradedRoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD576E05D6CF020E14B2854 /* GradedRoad.swift */; };
+		5A0809B218A643E56C6AD19A /* Junctions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BA74FA0E2D13FF3680E827 /* Junctions.swift */; };
+		2EEB61F6DB063E41E0CEBC6D /* Onramp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C104CDAA94CC441CC9192A5 /* Onramp.swift */; };
+		836EEE34E8C1CC2503CBDE10 /* Overpass.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1D1E0F52609B8EB9D32F15 /* Overpass.swift */; };
+		543D2F72377C869EA37BF406 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E16B7C9A70C0095C64C333 /* Routes.swift */; };
+		1ABA29FDB63E0332A1BD91A5 /* Transitions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6608C2FE9EB0E530E9B902D0 /* Transitions.swift */; };
+		E376C6E8DD9329885399B32C /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE09A4E2659C740389D4A5F /* Transport.swift */; };
+		8C8AC0A074E9D13B441F5EF1 /* Viaduct.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CC79F054A86048484AFCF93 /* Viaduct.swift */; };
+		86A74188CC23F88A0BD7306B /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D81767A5C96B5358F191783 /* AudioSessionManager.swift */; };
+		2902E282A8DFD5B0E9DC5A1C /* HapticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2471FD849D26A5AAB608499 /* HapticsManager.swift */; };
+		8E1EE50C378871040765F602 /* SaveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC1FE5203A717099F307294 /* SaveStore.swift */; };
+		E9709930D5A46BF4252FFC33 /* AwayModeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D98763EB9CEB0AFDAEF84FBF /* AwayModeClient.swift */; };
+		45C24C4C622918C94E0DD94A /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C28575601A5F5E735FB5A1 /* DeviceIdentity.swift */; };
+		34ABBCF6DF4C794FFED90EFE /* GameSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54EAC537DF5F7C76E1B8FDD3 /* GameSession.swift */; };
+		79F6FC7052B4F5291BCDBC71 /* MultiplayerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33A2B8183E5DCF3FED8E1CA4 /* MultiplayerClient.swift */; };
+		CCC1B77448CD6809C2BE44AA /* BridgeStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1870BE3565A1BEC1231A4C8A /* BridgeStyles.swift */; };
+		0EE8BC800E5FB20CBDE8F4E8 /* Capacity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1D5D0FA3690B7015B40319 /* Capacity.swift */; };
+		92BB9B32390F17E731BCD268 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ADB2C1B74F1EE2A30E2E05D /* Catalog.swift */; };
+		D61AD211D1B7E8853D8C3518 /* CenterPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307720C978EE8C14A9D8548A /* CenterPlan.swift */; };
+		F423501553B28CD026D07160 /* City.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB9819D4C55B73AABB7AAC4 /* City.swift */; };
+		7D7173E3182CE5BC0DF728F4 /* Codec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDEFCF33D07E49A7AA48107 /* Codec.swift */; };
+		575EC77A77223D20B2845E9A /* Commute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0CC2542402FCCF0ABA3EB8 /* Commute.swift */; };
+		A00AC2C8933D06DAD52C83B2 /* Geography.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0306BDC9C88C39759365714 /* Geography.swift */; };
+		CB97DB3528002294D904F762 /* Intercity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C5E20C9EEF9A5BFAC2A4AE /* Intercity.swift */; };
+		2CDA179430057D7DE7BBE8DC /* Layers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E6472F80E121295B9105B4 /* Layers.swift */; };
+		5E6F728F0AEE412CEA0E52B8 /* Municipal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F9690DAFDAFA48BA264A83A /* Municipal.swift */; };
+		56D29A39A32F12DFFDDFE6C2 /* PilotClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AB5A61119D4D7E5E05D485B /* PilotClock.swift */; };
+		0AAFE85502276E837B073171 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC4524B470E3C1C113645FE4 /* Protocol.swift */; };
+		CB9F8543DD0BC5893A5E77CC /* Railway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D88700FE7713C3E0DA6C82D /* Railway.swift */; };
+		C2B89968A826EBD2D1489D6F /* Regions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5EE1278DB76951BC4C4B1D1 /* Regions.swift */; };
+		7983BC194209D46E99898F42 /* RoadTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F0E3F7111BA39C6A14E343 /* RoadTopology.swift */; };
+		A6C1965B172C4339CBD7E10D /* Sites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9408EA08AF8246D4D106AB74 /* Sites.swift */; };
+		D81425872A3F9E55ACE3D801 /* Traffic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8A97AD2031376FC6927B779 /* Traffic.swift */; };
+		799C9E22CEB98B6F3BCBADE1 /* UrbanCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABDE58298E7288173A58A38B /* UrbanCore.swift */; };
+		36213442ABECA5082D1B9F6C /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933E3E52D93D8891ACFFD6F0 /* Util.swift */; };
+		5E9586FA39287C9558196921 /* World.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10F05D74CDAC1F54BD5AF707 /* World.swift */; };
+		FE306C8705E451251D9E7449 /* WorldSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B73B42E11ACE9A1E2570D1 /* WorldSeed.swift */; };
+		9A4641A3B9CB4EA16536FA99 /* Zoning.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB114A7CB6A25FEF8D314E23 /* Zoning.swift */; };
+		A91011CE76466650475F795E /* AtlasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B7958EFE80E397596F6CBFA /* AtlasView.swift */; };
+		A30F963DFF223A2A7FA30752 /* BridgePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A022151476D29EAB3C1081B3 /* BridgePickerView.swift */; };
+		F430EE9081A529C1BED89766 /* CityArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F0C795B3849B4F7FF4C4CA /* CityArt.swift */; };
+		DC9F6B54BA32580719226094 /* GameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A44E4B6AF6FFA7CAAA249487 /* GameController.swift */; };
+		AEDCC06C29BF3F9B08BE57EF /* GrowthClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282A11D7AE8F98009DC1F5DD /* GrowthClient.swift */; };
+		96A0A9AA617FB6CD1C502CA1 /* GrowthPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F1B8AFE47AEB7A9A723073 /* GrowthPanelView.swift */; };
+		AC84B8705C2024A2B2D0791C /* CityViewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172F8C8757A6E74B04B65C6B /* CityViewport.swift */; };
+		777A57F597448FD55B0DFFAE /* HUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0F2FC2616A0C0FC1438362 /* HUDView.swift */; };
+		ECAA1DC0B97E82BC33BB750D /* MinimapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A179A59649D239A44E73B9 /* MinimapView.swift */; };
+		12981C8123E1C6F47B939D5F /* PanelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 318A3469259927E82303E7D6 /* PanelsView.swift */; };
+		062B1E9FFD0667E90E004498 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6921B1AECD59B199D7DE0346 /* ReportsView.swift */; };
+		1743C65532A7DD3DB13DA9E9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63EC7E719D659FA0E8E5F705 /* Theme.swift */; };
+		F7D62745C80E00A1CEF8A549 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D015018EB75939651073FED7 /* ContentView.swift */; };
+		6CB34F0CADA479E3C7C026F9 /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE3738C9B2A1B6ADBD438D3 /* ShareSheet.swift */; };
+		D085C7F1A45A963AF9EA7377 /* iPadSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4054F1C6F38949BE9E0BE2C /* iPadSettingsView.swift */; };
+		627BBC9C62B0C159B656E415 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E0E27618A2D2A8FEBDD49F35 /* Assets.xcassets */; };
+		BC80710FEACE4E8CB79D7BDE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 68E1A265CDAB447BBE6203EA /* PrivacyInfo.xcprivacy */; };
+		3B72FF8E53819C4F99CE4610 /* GameAssets in Resources */ = {isa = PBXBuildFile; fileRef = 1DCBE64CF7C1CD5E9C3BBED0 /* GameAssets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000010000000000000001 /* Zoneborough.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zoneborough.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0FBCA49D195F05C7AABBC6A /* ZoneboroughApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ZoneboroughApp.swift"; sourceTree = "<group>"; };
+		E5216E891D6AE7334F1C5084 /* SoundEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundEffects.swift"; sourceTree = "<group>"; };
+		040AF159A507C42FA553A93C /* Soundtrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Soundtrack.swift"; sourceTree = "<group>"; };
+		7A5B39876DB092A82860D682 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettings.swift"; sourceTree = "<group>"; };
+		165E07827F1968109B5F8CEF /* CityBackupDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CityBackupDocument.swift"; sourceTree = "<group>"; };
+		1CD2EECA4EF61825999C098B /* CityRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CityRenderer.swift"; sourceTree = "<group>"; };
+		5652ECB8524DC1C289DB9F6A /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Environment.swift"; sourceTree = "<group>"; };
+		A8BFEF17FA4555FCA3BE09C2 /* Illumination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Illumination.swift"; sourceTree = "<group>"; };
+		F2BEC13818467CBB9C7A871C /* MetalCityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalCityView.swift"; sourceTree = "<group>"; };
+		2001AA9E55CBF202239D43F4 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models.swift"; sourceTree = "<group>"; };
+		5DFA48EDFF3FE676950160AD /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Motion.swift"; sourceTree = "<group>"; };
+		7D3BE8DABB6FE060F2C585B3 /* Orcas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Orcas.swift"; sourceTree = "<group>"; };
+		DD629C898CE89D9B3E0733B5 /* Primitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Primitives.swift"; sourceTree = "<group>"; };
+		575F883A165B1E79793FE334 /* Recipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Recipe.swift"; sourceTree = "<group>"; };
+		4E9584971A300BEB2DF2F140 /* RenderMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RenderMath.swift"; sourceTree = "<group>"; };
+		A345F54A751C20A5870C2918 /* SceneryCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SceneryCache.swift"; sourceTree = "<group>"; };
+		18578CCA8C59D591A9A35FAF /* Ships.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Ships.swift"; sourceTree = "<group>"; };
+		7FEC142BDC0ADF0EC413F87D /* SkyAndLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkyAndLighting.swift"; sourceTree = "<group>"; };
+		BF2ABABB2CFDCAE849A476C9 /* SkyLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkyLife.swift"; sourceTree = "<group>"; };
+		99EEAD91232A9E3E77502350 /* Surfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Surfaces.swift"; sourceTree = "<group>"; };
+		2EFBFF55FE790203CDF4FFC6 /* UndergroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UndergroundView.swift"; sourceTree = "<group>"; };
+		E4AD92DD09810FA53D31D952 /* Waterfront.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Waterfront.swift"; sourceTree = "<group>"; };
+		53B1AB236828880F626F86F0 /* Architecture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Architecture.swift"; sourceTree = "<group>"; };
+		23F9C5C0FACB121B9B06006E /* BuildingStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BuildingStyles.swift"; sourceTree = "<group>"; };
+		D280713F602F14CCE3B3C7F6 /* CampusBuildings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CampusBuildings.swift"; sourceTree = "<group>"; };
+		2F2EFB34E5002D325AAF2B60 /* CivicBuildings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CivicBuildings.swift"; sourceTree = "<group>"; };
+		988BF87D765A8A68CB04C4E7 /* Density.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Density.swift"; sourceTree = "<group>"; };
+		52A23257A2FC6276C78482C8 /* DistrictStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DistrictStyles.swift"; sourceTree = "<group>"; };
+		D10B9B81E70B10E9C4A873A3 /* Homes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Homes.swift"; sourceTree = "<group>"; };
+		D6A9AFECB2EC20C0FCD2133C /* Houseboat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Houseboat.swift"; sourceTree = "<group>"; };
+		8FDB76D910241DE0B874A701 /* Landmarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Landmarks.swift"; sourceTree = "<group>"; };
+		823ACA9E59EB218E832C9735 /* Monuments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Monuments.swift"; sourceTree = "<group>"; };
+		8F45FDCAB9DA9204DB3013F5 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Palette.swift"; sourceTree = "<group>"; };
+		BA4B14CF57BEF3A29010C502 /* Pier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pier.swift"; sourceTree = "<group>"; };
+		FB27CB123017EDD64A3A6DEE /* PowerPlants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PowerPlants.swift"; sourceTree = "<group>"; };
+		1491E5EB51E5E02F4B1C0B40 /* RegionalLandmarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RegionalLandmarks.swift"; sourceTree = "<group>"; };
+		1607127140183DFA27A929F9 /* Skyscrapers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Skyscrapers.swift"; sourceTree = "<group>"; };
+		A09CE151BBF3E7D16E4265A3 /* TowerHeight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TowerHeight.swift"; sourceTree = "<group>"; };
+		C0DF6E7133C03C408F53A2B5 /* TowerParcels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TowerParcels.swift"; sourceTree = "<group>"; };
+		EE832418E624BE982B29419E /* WindowDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WindowDetails.swift"; sourceTree = "<group>"; };
+		D7BA7698F9E1E511E9187FD2 /* ZoneboroughShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = "ZoneboroughShaders.metal"; sourceTree = "<group>"; };
+		E2EEF610D6C170E0CA7FA6C3 /* BridgeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BridgeArt.swift"; sourceTree = "<group>"; };
+		7EB19772B79370EC46E58289 /* BridgeRuns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BridgeRuns.swift"; sourceTree = "<group>"; };
+		75433E0898CBC7FE832ED593 /* Curves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Curves.swift"; sourceTree = "<group>"; };
+		567E0E9A01D73E99C79C3CAC /* Express.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Express.swift"; sourceTree = "<group>"; };
+		8CC5A1B3AF844FE6AFD7A344 /* Freeway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Freeway.swift"; sourceTree = "<group>"; };
+		DDD576E05D6CF020E14B2854 /* GradedRoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GradedRoad.swift"; sourceTree = "<group>"; };
+		71BA74FA0E2D13FF3680E827 /* Junctions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Junctions.swift"; sourceTree = "<group>"; };
+		8C104CDAA94CC441CC9192A5 /* Onramp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Onramp.swift"; sourceTree = "<group>"; };
+		AE1D1E0F52609B8EB9D32F15 /* Overpass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Overpass.swift"; sourceTree = "<group>"; };
+		31E16B7C9A70C0095C64C333 /* Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Routes.swift"; sourceTree = "<group>"; };
+		6608C2FE9EB0E530E9B902D0 /* Transitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Transitions.swift"; sourceTree = "<group>"; };
+		FCE09A4E2659C740389D4A5F /* Transport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Transport.swift"; sourceTree = "<group>"; };
+		1CC79F054A86048484AFCF93 /* Viaduct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Viaduct.swift"; sourceTree = "<group>"; };
+		5D81767A5C96B5358F191783 /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioSessionManager.swift"; sourceTree = "<group>"; };
+		B2471FD849D26A5AAB608499 /* HapticsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HapticsManager.swift"; sourceTree = "<group>"; };
+		6DC1FE5203A717099F307294 /* SaveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SaveStore.swift"; sourceTree = "<group>"; };
+		D98763EB9CEB0AFDAEF84FBF /* AwayModeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AwayModeClient.swift"; sourceTree = "<group>"; };
+		92C28575601A5F5E735FB5A1 /* DeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeviceIdentity.swift"; sourceTree = "<group>"; };
+		54EAC537DF5F7C76E1B8FDD3 /* GameSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameSession.swift"; sourceTree = "<group>"; };
+		33A2B8183E5DCF3FED8E1CA4 /* MultiplayerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MultiplayerClient.swift"; sourceTree = "<group>"; };
+		1870BE3565A1BEC1231A4C8A /* BridgeStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BridgeStyles.swift"; sourceTree = "<group>"; };
+		2D1D5D0FA3690B7015B40319 /* Capacity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Capacity.swift"; sourceTree = "<group>"; };
+		8ADB2C1B74F1EE2A30E2E05D /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Catalog.swift"; sourceTree = "<group>"; };
+		307720C978EE8C14A9D8548A /* CenterPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CenterPlan.swift"; sourceTree = "<group>"; };
+		DFB9819D4C55B73AABB7AAC4 /* City.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "City.swift"; sourceTree = "<group>"; };
+		1CDEFCF33D07E49A7AA48107 /* Codec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Codec.swift"; sourceTree = "<group>"; };
+		9B0CC2542402FCCF0ABA3EB8 /* Commute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Commute.swift"; sourceTree = "<group>"; };
+		C0306BDC9C88C39759365714 /* Geography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Geography.swift"; sourceTree = "<group>"; };
+		F9C5E20C9EEF9A5BFAC2A4AE /* Intercity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Intercity.swift"; sourceTree = "<group>"; };
+		59E6472F80E121295B9105B4 /* Layers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Layers.swift"; sourceTree = "<group>"; };
+		0F9690DAFDAFA48BA264A83A /* Municipal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Municipal.swift"; sourceTree = "<group>"; };
+		4AB5A61119D4D7E5E05D485B /* PilotClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PilotClock.swift"; sourceTree = "<group>"; };
+		EC4524B470E3C1C113645FE4 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Protocol.swift"; sourceTree = "<group>"; };
+		9D88700FE7713C3E0DA6C82D /* Railway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Railway.swift"; sourceTree = "<group>"; };
+		C5EE1278DB76951BC4C4B1D1 /* Regions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Regions.swift"; sourceTree = "<group>"; };
+		26F0E3F7111BA39C6A14E343 /* RoadTopology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RoadTopology.swift"; sourceTree = "<group>"; };
+		9408EA08AF8246D4D106AB74 /* Sites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sites.swift"; sourceTree = "<group>"; };
+		D8A97AD2031376FC6927B779 /* Traffic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Traffic.swift"; sourceTree = "<group>"; };
+		ABDE58298E7288173A58A38B /* UrbanCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UrbanCore.swift"; sourceTree = "<group>"; };
+		933E3E52D93D8891ACFFD6F0 /* Util.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Util.swift"; sourceTree = "<group>"; };
+		10F05D74CDAC1F54BD5AF707 /* World.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "World.swift"; sourceTree = "<group>"; };
+		C8B73B42E11ACE9A1E2570D1 /* WorldSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldSeed.swift"; sourceTree = "<group>"; };
+		BB114A7CB6A25FEF8D314E23 /* Zoning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Zoning.swift"; sourceTree = "<group>"; };
+		5B7958EFE80E397596F6CBFA /* AtlasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AtlasView.swift"; sourceTree = "<group>"; };
+		A022151476D29EAB3C1081B3 /* BridgePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BridgePickerView.swift"; sourceTree = "<group>"; };
+		17F0C795B3849B4F7FF4C4CA /* CityArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CityArt.swift"; sourceTree = "<group>"; };
+		A44E4B6AF6FFA7CAAA249487 /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameController.swift"; sourceTree = "<group>"; };
+		282A11D7AE8F98009DC1F5DD /* GrowthClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GrowthClient.swift"; sourceTree = "<group>"; };
+		A5F1B8AFE47AEB7A9A723073 /* GrowthPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GrowthPanelView.swift"; sourceTree = "<group>"; };
+		172F8C8757A6E74B04B65C6B /* CityViewport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CityViewport.swift"; sourceTree = "<group>"; };
+		7E0F2FC2616A0C0FC1438362 /* HUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HUDView.swift"; sourceTree = "<group>"; };
+		15A179A59649D239A44E73B9 /* MinimapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MinimapView.swift"; sourceTree = "<group>"; };
+		318A3469259927E82303E7D6 /* PanelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PanelsView.swift"; sourceTree = "<group>"; };
+		6921B1AECD59B199D7DE0346 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReportsView.swift"; sourceTree = "<group>"; };
+		63EC7E719D659FA0E8E5F705 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		D015018EB75939651073FED7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
+		7CE3738C9B2A1B6ADBD438D3 /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareSheet.swift"; sourceTree = "<group>"; };
+		F4054F1C6F38949BE9E0BE2C /* iPadSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iPadSettingsView.swift"; sourceTree = "<group>"; };
+		E0E27618A2D2A8FEBDD49F35 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		68E1A265CDAB447BBE6203EA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		1DCBE64CF7C1CD5E9C3BBED0 /* GameAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "GameAssets"; sourceTree = "<group>"; };
+		D9C6393D6C2EE0244C1E3BAF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				83D7F592B2EF79A579783B5B /* Zoneborough */,
+				G10000070000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		83D7F592B2EF79A579783B5B /* Zoneborough */ = {
+			isa = PBXGroup;
+			children = (
+				717567D159A2D3251576A8D6 /* Audio */,
+				01DF8015EE6D9F0C332DD0E1 /* Models */,
+				1A369F9AF17F7CD3FF601F18 /* Render */,
+				402205402FBC96DCF78AA329 /* Resources */,
+				5B946EAFAAE425F193DB993E /* Services */,
+				F24B5E63FA55547D4915FE06 /* Session */,
+				8EA65C603DA123B5B8F1B5EA /* Shared */,
+				ACA9B1364732AFF56E44EEB2 /* UI */,
+				78CD77871CED20D9BA05B8C8 /* Views */,
+				F0FBCA49D195F05C7AABBC6A /* ZoneboroughApp.swift */,
+			);
+			path = "Zoneborough";
+			sourceTree = "<group>";
+		};
+		717567D159A2D3251576A8D6 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				E5216E891D6AE7334F1C5084 /* SoundEffects.swift */,
+				040AF159A507C42FA553A93C /* Soundtrack.swift */,
+			);
+			path = "Audio";
+			sourceTree = "<group>";
+		};
+		01DF8015EE6D9F0C332DD0E1 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				7A5B39876DB092A82860D682 /* AppSettings.swift */,
+				165E07827F1968109B5F8CEF /* CityBackupDocument.swift */,
+			);
+			path = "Models";
+			sourceTree = "<group>";
+		};
+		1A369F9AF17F7CD3FF601F18 /* Render */ = {
+			isa = PBXGroup;
+			children = (
+				35A02EFC6F92B37275AA2E55 /* Buildings */,
+				BC38E6858EA3D2D3D5042636 /* Shaders */,
+				8207B46C8F36C3EE0F7CC42D /* Transport */,
+				1CD2EECA4EF61825999C098B /* CityRenderer.swift */,
+				5652ECB8524DC1C289DB9F6A /* Environment.swift */,
+				A8BFEF17FA4555FCA3BE09C2 /* Illumination.swift */,
+				F2BEC13818467CBB9C7A871C /* MetalCityView.swift */,
+				2001AA9E55CBF202239D43F4 /* Models.swift */,
+				5DFA48EDFF3FE676950160AD /* Motion.swift */,
+				7D3BE8DABB6FE060F2C585B3 /* Orcas.swift */,
+				DD629C898CE89D9B3E0733B5 /* Primitives.swift */,
+				575F883A165B1E79793FE334 /* Recipe.swift */,
+				4E9584971A300BEB2DF2F140 /* RenderMath.swift */,
+				A345F54A751C20A5870C2918 /* SceneryCache.swift */,
+				18578CCA8C59D591A9A35FAF /* Ships.swift */,
+				7FEC142BDC0ADF0EC413F87D /* SkyAndLighting.swift */,
+				BF2ABABB2CFDCAE849A476C9 /* SkyLife.swift */,
+				99EEAD91232A9E3E77502350 /* Surfaces.swift */,
+				2EFBFF55FE790203CDF4FFC6 /* UndergroundView.swift */,
+				E4AD92DD09810FA53D31D952 /* Waterfront.swift */,
+			);
+			path = "Render";
+			sourceTree = "<group>";
+		};
+		35A02EFC6F92B37275AA2E55 /* Buildings */ = {
+			isa = PBXGroup;
+			children = (
+				53B1AB236828880F626F86F0 /* Architecture.swift */,
+				23F9C5C0FACB121B9B06006E /* BuildingStyles.swift */,
+				D280713F602F14CCE3B3C7F6 /* CampusBuildings.swift */,
+				2F2EFB34E5002D325AAF2B60 /* CivicBuildings.swift */,
+				988BF87D765A8A68CB04C4E7 /* Density.swift */,
+				52A23257A2FC6276C78482C8 /* DistrictStyles.swift */,
+				D10B9B81E70B10E9C4A873A3 /* Homes.swift */,
+				D6A9AFECB2EC20C0FCD2133C /* Houseboat.swift */,
+				8FDB76D910241DE0B874A701 /* Landmarks.swift */,
+				823ACA9E59EB218E832C9735 /* Monuments.swift */,
+				8F45FDCAB9DA9204DB3013F5 /* Palette.swift */,
+				BA4B14CF57BEF3A29010C502 /* Pier.swift */,
+				FB27CB123017EDD64A3A6DEE /* PowerPlants.swift */,
+				1491E5EB51E5E02F4B1C0B40 /* RegionalLandmarks.swift */,
+				1607127140183DFA27A929F9 /* Skyscrapers.swift */,
+				A09CE151BBF3E7D16E4265A3 /* TowerHeight.swift */,
+				C0DF6E7133C03C408F53A2B5 /* TowerParcels.swift */,
+				EE832418E624BE982B29419E /* WindowDetails.swift */,
+			);
+			path = "Buildings";
+			sourceTree = "<group>";
+		};
+		BC38E6858EA3D2D3D5042636 /* Shaders */ = {
+			isa = PBXGroup;
+			children = (
+				D7BA7698F9E1E511E9187FD2 /* ZoneboroughShaders.metal */,
+			);
+			path = "Shaders";
+			sourceTree = "<group>";
+		};
+		8207B46C8F36C3EE0F7CC42D /* Transport */ = {
+			isa = PBXGroup;
+			children = (
+				E2EEF610D6C170E0CA7FA6C3 /* BridgeArt.swift */,
+				7EB19772B79370EC46E58289 /* BridgeRuns.swift */,
+				75433E0898CBC7FE832ED593 /* Curves.swift */,
+				567E0E9A01D73E99C79C3CAC /* Express.swift */,
+				8CC5A1B3AF844FE6AFD7A344 /* Freeway.swift */,
+				DDD576E05D6CF020E14B2854 /* GradedRoad.swift */,
+				71BA74FA0E2D13FF3680E827 /* Junctions.swift */,
+				8C104CDAA94CC441CC9192A5 /* Onramp.swift */,
+				AE1D1E0F52609B8EB9D32F15 /* Overpass.swift */,
+				31E16B7C9A70C0095C64C333 /* Routes.swift */,
+				6608C2FE9EB0E530E9B902D0 /* Transitions.swift */,
+				FCE09A4E2659C740389D4A5F /* Transport.swift */,
+				1CC79F054A86048484AFCF93 /* Viaduct.swift */,
+			);
+			path = "Transport";
+			sourceTree = "<group>";
+		};
+		402205402FBC96DCF78AA329 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				E0E27618A2D2A8FEBDD49F35 /* Assets.xcassets */,
+				68E1A265CDAB447BBE6203EA /* PrivacyInfo.xcprivacy */,
+				1DCBE64CF7C1CD5E9C3BBED0 /* GameAssets */,
+				D9C6393D6C2EE0244C1E3BAF /* Info.plist */,
+			);
+			path = "Resources";
+			sourceTree = "<group>";
+		};
+		5B946EAFAAE425F193DB993E /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				5D81767A5C96B5358F191783 /* AudioSessionManager.swift */,
+				B2471FD849D26A5AAB608499 /* HapticsManager.swift */,
+				6DC1FE5203A717099F307294 /* SaveStore.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		F24B5E63FA55547D4915FE06 /* Session */ = {
+			isa = PBXGroup;
+			children = (
+				D98763EB9CEB0AFDAEF84FBF /* AwayModeClient.swift */,
+				92C28575601A5F5E735FB5A1 /* DeviceIdentity.swift */,
+				54EAC537DF5F7C76E1B8FDD3 /* GameSession.swift */,
+				33A2B8183E5DCF3FED8E1CA4 /* MultiplayerClient.swift */,
+			);
+			path = "Session";
+			sourceTree = "<group>";
+		};
+		8EA65C603DA123B5B8F1B5EA /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1870BE3565A1BEC1231A4C8A /* BridgeStyles.swift */,
+				2D1D5D0FA3690B7015B40319 /* Capacity.swift */,
+				8ADB2C1B74F1EE2A30E2E05D /* Catalog.swift */,
+				307720C978EE8C14A9D8548A /* CenterPlan.swift */,
+				DFB9819D4C55B73AABB7AAC4 /* City.swift */,
+				1CDEFCF33D07E49A7AA48107 /* Codec.swift */,
+				9B0CC2542402FCCF0ABA3EB8 /* Commute.swift */,
+				C0306BDC9C88C39759365714 /* Geography.swift */,
+				F9C5E20C9EEF9A5BFAC2A4AE /* Intercity.swift */,
+				59E6472F80E121295B9105B4 /* Layers.swift */,
+				0F9690DAFDAFA48BA264A83A /* Municipal.swift */,
+				4AB5A61119D4D7E5E05D485B /* PilotClock.swift */,
+				EC4524B470E3C1C113645FE4 /* Protocol.swift */,
+				9D88700FE7713C3E0DA6C82D /* Railway.swift */,
+				C5EE1278DB76951BC4C4B1D1 /* Regions.swift */,
+				26F0E3F7111BA39C6A14E343 /* RoadTopology.swift */,
+				9408EA08AF8246D4D106AB74 /* Sites.swift */,
+				D8A97AD2031376FC6927B779 /* Traffic.swift */,
+				ABDE58298E7288173A58A38B /* UrbanCore.swift */,
+				933E3E52D93D8891ACFFD6F0 /* Util.swift */,
+				10F05D74CDAC1F54BD5AF707 /* World.swift */,
+				C8B73B42E11ACE9A1E2570D1 /* WorldSeed.swift */,
+				BB114A7CB6A25FEF8D314E23 /* Zoning.swift */,
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		ACA9B1364732AFF56E44EEB2 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				5B7958EFE80E397596F6CBFA /* AtlasView.swift */,
+				A022151476D29EAB3C1081B3 /* BridgePickerView.swift */,
+				17F0C795B3849B4F7FF4C4CA /* CityArt.swift */,
+				A44E4B6AF6FFA7CAAA249487 /* GameController.swift */,
+				282A11D7AE8F98009DC1F5DD /* GrowthClient.swift */,
+				A5F1B8AFE47AEB7A9A723073 /* GrowthPanelView.swift */,
+				172F8C8757A6E74B04B65C6B /* CityViewport.swift */,
+				7E0F2FC2616A0C0FC1438362 /* HUDView.swift */,
+				15A179A59649D239A44E73B9 /* MinimapView.swift */,
+				318A3469259927E82303E7D6 /* PanelsView.swift */,
+				6921B1AECD59B199D7DE0346 /* ReportsView.swift */,
+				63EC7E719D659FA0E8E5F705 /* Theme.swift */,
+			);
+			path = "UI";
+			sourceTree = "<group>";
+		};
+		78CD77871CED20D9BA05B8C8 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				D015018EB75939651073FED7 /* ContentView.swift */,
+				F4054F1C6F38949BE9E0BE2C /* iPadSettingsView.swift */,
+				7CE3738C9B2A1B6ADBD438D3 /* ShareSheet.swift */,
+			);
+			path = "Views";
+			sourceTree = "<group>";
+		};
+		G10000070000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000010000000000000001 /* Zoneborough.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* Zoneborough */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000020000000000000001 /* Build configuration list for PBXNativeTarget "Zoneborough" */;
+			buildPhases = (
+				H10000010000000000000001 /* Ensure GameAssets */,
+				S10000010000000000000001 /* Sources */,
+				D10000010000000000000001 /* Frameworks */,
+				R10000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Zoneborough;
+			productName = Zoneborough;
+			productReference = A10000010000000000000001 /* Zoneborough.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					T10000010000000000000001 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = L10000010000000000000001 /* Build configuration list for PBXProject "Zoneborough" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G10000010000000000000001;
+			productRefGroup = G10000070000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000010000000000000001 /* Zoneborough */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R10000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				627BBC9C62B0C159B656E415 /* Assets.xcassets in Resources */,
+				BC80710FEACE4E8CB79D7BDE /* PrivacyInfo.xcprivacy in Resources */,
+				3B72FF8E53819C4F99CE4610 /* GameAssets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		H10000010000000000000001 /* Ensure GameAssets */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Ensure GameAssets";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nif ! cmp -s \"${SRCROOT}/Generated/atlas.json\" \"${SRCROOT}/Zoneborough/Resources/GameAssets/atlas.json\"; then\n  \"${SRCROOT}/scripts/sync-assets.sh\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D0040EBD5746404D9507A09 /* ZoneboroughApp.swift in Sources */,
+				8975DB0130E39CD14B58314C /* SoundEffects.swift in Sources */,
+				4C934109DE611E767844A6BF /* Soundtrack.swift in Sources */,
+				4565B8476D1B9E8885654D24 /* AppSettings.swift in Sources */,
+				4B5B9065256435EAB8A5CDE1 /* CityBackupDocument.swift in Sources */,
+				0ADF0876528E099DBDEAF45F /* CityRenderer.swift in Sources */,
+				B0AEC2803643CCA69E8717DC /* Environment.swift in Sources */,
+				86027BD93638B2CAEAF841EC /* Illumination.swift in Sources */,
+				CF3CC03A5811CA669F312714 /* MetalCityView.swift in Sources */,
+				17161021BEC4E9EB53EBAD2A /* Models.swift in Sources */,
+				2A4F0809995044D17DAA0CB6 /* Motion.swift in Sources */,
+				CAD906BDFDFCA3AA6182E4E4 /* Orcas.swift in Sources */,
+				8DF48459D5C276CC908803F4 /* Primitives.swift in Sources */,
+				6B828B3BF74D8B02A973D53A /* Recipe.swift in Sources */,
+				1851F53D12B5B00714BF2128 /* RenderMath.swift in Sources */,
+				71C9E2FF74DE8832AB8BEEE2 /* SceneryCache.swift in Sources */,
+				649160DD2073D4F7433E30A5 /* Ships.swift in Sources */,
+				F8B709AA098F93064A72DDF8 /* SkyAndLighting.swift in Sources */,
+				860AB692D505BA7B94F02515 /* SkyLife.swift in Sources */,
+				C81370DE86EF9E1DD5501C8E /* Surfaces.swift in Sources */,
+				0F6219595DA0117C76953032 /* UndergroundView.swift in Sources */,
+				C973DE1C514A2A4DCC606D19 /* Waterfront.swift in Sources */,
+				4FE628144D9BEDB432E8DB17 /* Architecture.swift in Sources */,
+				2B4ACDFDD91248754BF6BF0B /* BuildingStyles.swift in Sources */,
+				EEDFCF089680E62F79A4C204 /* CampusBuildings.swift in Sources */,
+				E3906938391C10BC61AA9773 /* CivicBuildings.swift in Sources */,
+				BE54E348C8644D0BDBF2BBB6 /* Density.swift in Sources */,
+				62FE7EB0A033DB2AAFEE4D15 /* DistrictStyles.swift in Sources */,
+				199CDF119E048346906FFBCB /* Homes.swift in Sources */,
+				F36FADF68B17D4C4F954388E /* Houseboat.swift in Sources */,
+				D31A5D5FF29CF1721498C1F3 /* Landmarks.swift in Sources */,
+				2C92B64179D24B88A9580FAC /* Monuments.swift in Sources */,
+				93B249AE87471D8211F88F64 /* Palette.swift in Sources */,
+				D97807107C6416971216E8C1 /* Pier.swift in Sources */,
+				F5C0CF884B606748EF3AE5FC /* PowerPlants.swift in Sources */,
+				297D55530723A563B044AB64 /* RegionalLandmarks.swift in Sources */,
+				9197D0BA86E3C43E792EEF38 /* Skyscrapers.swift in Sources */,
+				E8E420ADD5F10D637499EDBE /* TowerHeight.swift in Sources */,
+				BDE3DC47EBD1863221DD78EA /* TowerParcels.swift in Sources */,
+				8997527A46495C0AFB260A0B /* WindowDetails.swift in Sources */,
+				D56CE28F7BD1F2CDD0A51790 /* ZoneboroughShaders.metal in Sources */,
+				91060C9D18150499E0F48A81 /* BridgeArt.swift in Sources */,
+				0EB20D0F54D60C9A795AB00F /* BridgeRuns.swift in Sources */,
+				E4CB8458774E7DA230A608BA /* Curves.swift in Sources */,
+				179FA17980D00FC2C342665D /* Express.swift in Sources */,
+				B993FA302C2CF0A6161974DF /* Freeway.swift in Sources */,
+				2C7242B38D3F51690DBE37BD /* GradedRoad.swift in Sources */,
+				5A0809B218A643E56C6AD19A /* Junctions.swift in Sources */,
+				2EEB61F6DB063E41E0CEBC6D /* Onramp.swift in Sources */,
+				836EEE34E8C1CC2503CBDE10 /* Overpass.swift in Sources */,
+				543D2F72377C869EA37BF406 /* Routes.swift in Sources */,
+				1ABA29FDB63E0332A1BD91A5 /* Transitions.swift in Sources */,
+				E376C6E8DD9329885399B32C /* Transport.swift in Sources */,
+				8C8AC0A074E9D13B441F5EF1 /* Viaduct.swift in Sources */,
+				86A74188CC23F88A0BD7306B /* AudioSessionManager.swift in Sources */,
+				2902E282A8DFD5B0E9DC5A1C /* HapticsManager.swift in Sources */,
+				8E1EE50C378871040765F602 /* SaveStore.swift in Sources */,
+				E9709930D5A46BF4252FFC33 /* AwayModeClient.swift in Sources */,
+				45C24C4C622918C94E0DD94A /* DeviceIdentity.swift in Sources */,
+				34ABBCF6DF4C794FFED90EFE /* GameSession.swift in Sources */,
+				79F6FC7052B4F5291BCDBC71 /* MultiplayerClient.swift in Sources */,
+				CCC1B77448CD6809C2BE44AA /* BridgeStyles.swift in Sources */,
+				0EE8BC800E5FB20CBDE8F4E8 /* Capacity.swift in Sources */,
+				92BB9B32390F17E731BCD268 /* Catalog.swift in Sources */,
+				D61AD211D1B7E8853D8C3518 /* CenterPlan.swift in Sources */,
+				F423501553B28CD026D07160 /* City.swift in Sources */,
+				7D7173E3182CE5BC0DF728F4 /* Codec.swift in Sources */,
+				575EC77A77223D20B2845E9A /* Commute.swift in Sources */,
+				A00AC2C8933D06DAD52C83B2 /* Geography.swift in Sources */,
+				CB97DB3528002294D904F762 /* Intercity.swift in Sources */,
+				2CDA179430057D7DE7BBE8DC /* Layers.swift in Sources */,
+				5E6F728F0AEE412CEA0E52B8 /* Municipal.swift in Sources */,
+				56D29A39A32F12DFFDDFE6C2 /* PilotClock.swift in Sources */,
+				0AAFE85502276E837B073171 /* Protocol.swift in Sources */,
+				CB9F8543DD0BC5893A5E77CC /* Railway.swift in Sources */,
+				C2B89968A826EBD2D1489D6F /* Regions.swift in Sources */,
+				7983BC194209D46E99898F42 /* RoadTopology.swift in Sources */,
+				A6C1965B172C4339CBD7E10D /* Sites.swift in Sources */,
+				D81425872A3F9E55ACE3D801 /* Traffic.swift in Sources */,
+				799C9E22CEB98B6F3BCBADE1 /* UrbanCore.swift in Sources */,
+				36213442ABECA5082D1B9F6C /* Util.swift in Sources */,
+				5E9586FA39287C9558196921 /* World.swift in Sources */,
+				FE306C8705E451251D9E7449 /* WorldSeed.swift in Sources */,
+				9A4641A3B9CB4EA16536FA99 /* Zoning.swift in Sources */,
+				A91011CE76466650475F795E /* AtlasView.swift in Sources */,
+				A30F963DFF223A2A7FA30752 /* BridgePickerView.swift in Sources */,
+				F430EE9081A529C1BED89766 /* CityArt.swift in Sources */,
+				DC9F6B54BA32580719226094 /* GameController.swift in Sources */,
+				AEDCC06C29BF3F9B08BE57EF /* GrowthClient.swift in Sources */,
+				96A0A9AA617FB6CD1C502CA1 /* GrowthPanelView.swift in Sources */,
+				AC84B8705C2024A2B2D0791C /* CityViewport.swift in Sources */,
+				777A57F597448FD55B0DFFAE /* HUDView.swift in Sources */,
+				ECAA1DC0B97E82BC33BB750D /* MinimapView.swift in Sources */,
+				12981C8123E1C6F47B939D5F /* PanelsView.swift in Sources */,
+				062B1E9FFD0667E90E004498 /* ReportsView.swift in Sources */,
+				1743C65532A7DD3DB13DA9E9 /* Theme.swift in Sources */,
+				F7D62745C80E00A1CEF8A549 /* ContentView.swift in Sources */,
+				6CB34F0CADA479E3C7C026F9 /* ShareSheet.swift in Sources */,
+				D085C7F1A45A963AF9EA7377 /* iPadSettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		C10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		C10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C10000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Zoneborough/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gunaratne.zoneborough;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C10000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Zoneborough/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gunaratne.zoneborough;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		L10000010000000000000001 /* Build configuration list for PBXProject "Zoneborough" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000010000000000000001 /* Debug */,
+				C10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000020000000000000001 /* Build configuration list for PBXNativeTarget "Zoneborough" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000030000000000000001 /* Debug */,
+				C10000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = P10000010000000000000001 /* Project object */;
+}

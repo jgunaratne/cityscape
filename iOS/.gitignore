@@ -1,5 +1,5 @@
 # Copied raw game assets (populate with ./scripts/sync-assets.sh)
-Cityscape/Resources/GameAssets/
+Zoneborough/Resources/GameAssets/
 
 # Xcode build artifacts and user state
 build/
