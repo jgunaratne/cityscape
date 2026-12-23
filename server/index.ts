@@ -194,7 +194,7 @@ export function startServer(options: StartServerOptions = {}) {
   server.listen(port, host, () => {
     const addr = server.address();
     const shown = typeof addr === 'object' && addr ? addr.port : port;
-    console.log(`Cityscape listening on http://${host}:${shown}`);
+    console.log(`Zoneborough listening on http://${host}:${shown}`);
   });
   return { server, rooms };
 }

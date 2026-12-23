@@ -25,7 +25,7 @@ export function approvalNotice(element: HTMLElement, id: unknown): void {
   }
   const text = document.createElement('p');
   text.textContent =
-    'One-time setup: on the server, run this in the Cityscape folder. Then try again. Only approve your own browser.';
+    'One-time setup: on the server, run this in the cityscape folder. Then try again. Only approve your own browser.';
   const command = document.createElement('code');
   command.id = 'approvalCommand';
   command.textContent = `npm run approve-device -- ${id}`;

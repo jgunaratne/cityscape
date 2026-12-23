@@ -1,4 +1,4 @@
-# Cityscape
+# Zoneborough
 
 An original, real-time city simulation for WebGL 2 browsers. The opening city is **Port Azure**, with 3,728 residents, working utilities, an industrial district, and a suspension bridge. Use the menu next to the city name to rename it, save, regenerate the starter, or begin with an empty valley.
 
@@ -124,7 +124,7 @@ Use a server-owned credential authorized for this game. Set the variables shown 
 - `GEMINI_MODEL=gemini-4-neon` selects the requested model; the API project must have access. Autopilot requires this exact model, the opt-in flag and a server-side API key.
 - `GEMINI_API_KEY` is the server-only Gemini Developer API credential. Never put this value in a `VITE_` variable, browser prompt, invite, or source control.
 
-**One-time browser approval:** choose a Gemini action in Cityscape. On your first use, the game displays a command with your browser’s public ID. Only run it for your own browser in the Cityscape folder on the server. For example, replacing `BROWSER_ID` with the displayed 24-character ID:
+**One-time browser approval:** choose a Gemini action in Zoneborough. On your first use, the game displays a command with your browser’s public ID. Only run it for your own browser in the cityscape folder on the server. For example, replacing `BROWSER_ID` with the displayed 24-character ID:
 
 ```sh
 npm run approve-device -- BROWSER_ID

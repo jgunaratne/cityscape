@@ -406,7 +406,7 @@ export class AwayService<TClient extends AwayClient = AwayClient> {
       }
       // A pre-upgrade tab cannot replace the authoritative map with a stale save.
       if (msg.op === 'awaySync')
-        return { op: 'pilotRejected', error: 'Refresh Cityscape to enable live edits.' };
+        return { op: 'pilotRejected', error: 'Refresh Zoneborough to enable live edits.' };
       if (msg.op !== 'pilotEdit')
         return failure('invalid', 'Refresh to use the new Autopilot controls.');
       return this.edit(job, msg);

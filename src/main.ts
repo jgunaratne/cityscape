@@ -96,7 +96,7 @@ const canvas = byId<HTMLCanvasElement>('city');
 function initView(): View {
   if (!canvas.getContext('webgl2', { powerPreference: 'high-performance' })) {
     byId('hud').innerHTML =
-      '<output>Cityscape needs WebGL 2. Enable hardware acceleration or try a different browser.</output>';
+      '<output>Zoneborough needs WebGL 2. Enable hardware acceleration or try a different browser.</output>';
     throw new Error('WebGL 2 is unavailable');
   }
   return new View(canvas, city);
@@ -453,7 +453,7 @@ function update(): void {
   growBtn.setAttribute('aria-label', growBtn.title);
   const s = city.stats;
   byId('name').textContent = city.name;
-  document.title = `Cityscape · ${city.name}`;
+  document.title = `Zoneborough · ${city.name}`;
   byId('rank').textContent = rank(city.peak);
   byId('funds').textContent = cash(city.money);
   const netEl = byId('net');

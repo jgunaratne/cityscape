@@ -20,7 +20,7 @@ export function approved(directory: string | undefined | null, id: unknown): boo
 }
 export function manageDevice(directory: string, action: string | undefined, id: unknown): void {
   if (!valid(id) || !action || !['approve', 'revoke'].includes(action))
-    throw new Error('Use the browser ID shown by Cityscape.');
+    throw new Error('Use the browser ID shown by Zoneborough.');
   if (action === 'revoke') {
     rmSync(join(directory, id), { force: true });
     return;
@@ -34,7 +34,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     manageDevice(deviceDirectory, action, id);
     console.log(
       action === 'approve'
-        ? 'Browser approved. Return to Cityscape and try again.'
+        ? 'Browser approved. Return to Zoneborough and try again.'
         : 'Browser access revoked.',
     );
   } catch (error) {
