@@ -467,7 +467,7 @@ private struct ZoneboroughWelcomeOverlay: View {
           .padding(cardPadding)
         }
         .frame(width: cardWidth)
-        .frame(maxHeight: cardMaxHeight)
+        .fittedHeight(upTo: cardMaxHeight)
         .citySurface(cornerRadius: 24)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -760,6 +760,8 @@ private struct ZoneboroughTutorialOverlay: View {
       .sheet(isPresented: $showCompactGuide) {
         expandedCard(maxHeight: .infinity, isShort: true)
           .padding(12)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .presentationDetents([.medium, .large])
           .presentationBackground(CityTheme.navyDeep)
           .preferredColorScheme(.dark)
       }
@@ -833,7 +835,7 @@ private struct ZoneboroughTutorialOverlay: View {
       }
       .id(state.isCompleted ? -1 : state.step.rawValue)
     }
-    .frame(maxHeight: maxHeight)
+    .fittedHeight(upTo: maxHeight)
     .citySurface(cornerRadius: 16)
   }
 

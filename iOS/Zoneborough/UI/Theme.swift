@@ -136,6 +136,35 @@ extension View {
   }
 }
 
+// MARK: Fitted Height
+
+/// Sizes a card to its content, up to a limit. A plain `frame(maxHeight:)` grows to the
+/// limit whenever there is room, which leaves empty space above and below short content.
+private struct FittedHeight: Layout {
+  let limit: CGFloat
+
+  private func offered(_ proposal: ProposedViewSize) -> ProposedViewSize {
+    let height = min(proposal.height ?? .infinity, limit)
+    return ProposedViewSize(width: proposal.width, height: height.isFinite ? height : nil)
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews.first?.sizeThatFits(offered(proposal)) ?? .zero
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: offered(proposal))
+  }
+}
+
+extension View {
+  func fittedHeight(upTo limit: CGFloat) -> some View {
+    FittedHeight(limit: limit) { self }
+  }
+}
+
 // MARK: Shared Button Styles
 
 struct CityPrimaryButtonStyle: ButtonStyle {

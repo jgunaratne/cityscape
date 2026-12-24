@@ -53,6 +53,8 @@ struct ZoneboroughChecks {
     precondition(expanded.showsExpandedControls && !expanded.showsFullHUD)
     precondition(portrait.hasTwoRowHeader && portrait.panelTop >= 120)
     precondition(tablet.showsFullHUD && !tablet.hasTwoRowHeader)
+    let largePortrait = CityViewport(size: CGSize(width: 1032, height: 1320))
+    precondition(largePortrait.hasTwoRowHeader && largePortrait.panelTop >= 120)
 
     precondition(!duoOuter.isShort && !duoOuter.showsExpandedControls)
     precondition(duoOuterWide.isShort)

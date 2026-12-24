@@ -12,7 +12,10 @@ struct CityViewport {
     // The full height includes the camera rails, subway key, brush and dock.
     (size.width >= 960 && size.height >= 760) || (size.width >= 740 && size.height >= 960)
   }
-  var hasTwoRowHeader: Bool { showsFullHUD && size.width < 960 }
+  // Below this width the header needs two rows, and the dock needs a row to itself.
+  var hasTwoRowHeader: Bool { showsFullHUD && size.width < 1100 }
+  /// The large dock, map and city needs only fit side by side on the widest screens.
+  var hasRoomForLargeDock: Bool { size.width >= 1260 }
   var panelTop: CGFloat {
     // Portrait tablets show stats and camera modes on a second row.
     hasTwoRowHeader ? 128 : 80

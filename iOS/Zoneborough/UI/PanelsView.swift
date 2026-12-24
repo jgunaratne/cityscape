@@ -94,7 +94,7 @@ struct PanelsView: View {
             }
           }
           .frame(width: panelSize.width)
-          .frame(maxHeight: preview ? nil : panelSize.height)
+          .fittedHeight(upTo: preview ? .infinity : panelSize.height)
           .citySurface(cornerRadius: 20)
           .accessibilityAddTraits(isModal || preview ? .isModal : [])
           .padding(.leading, isModal || preview ? 0 : 76)
@@ -113,10 +113,11 @@ struct PanelsView: View {
           contentHeight = next
         }
       }
+      // Don't reset the measured heights here. This runs after the first measurement, which
+      // isn't sent again, so a reset leaves every short panel stretched to full height.
       .onAppear {
         showingMapPreview = false
         pendingNewCityStarter = nil
-        contentHeight = 0
         if active == .cityMenu {
           renameDraft = controller.city.name
         }
@@ -124,7 +125,6 @@ struct PanelsView: View {
       .onChange(of: controller.panel) { _, next in
         showingMapPreview = false
         pendingNewCityStarter = nil
-        contentHeight = 0
         if next == .cityMenu {
           renameDraft = controller.city.name
         }

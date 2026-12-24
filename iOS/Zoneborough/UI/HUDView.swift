@@ -1776,7 +1776,7 @@ struct HUDView<Guide: View>: View {
 
         Spacer(minLength: 4)
         constructionDock(
-          compact: false,
+          compact: !CityViewport(size: size).hasRoomForLargeDock,
           maxWidth: max(0, availableWidth - (size.width >= 1100 ? 360 : 330))
         )
         Spacer(minLength: 4)

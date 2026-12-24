@@ -24,7 +24,7 @@ enum CivicLayerKey: String, CaseIterable, Identifiable, Equatable, Hashable {
     case .health: return "Health"
     case .safety: return "Safety"
     case .parks: return "Parks"
-    case .rail: return "Transit"
+    case .rail: return "Transit access"
     }
   }
 }
