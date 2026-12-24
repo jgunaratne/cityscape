@@ -53,18 +53,37 @@ urban,planning,zoning,simulator,town,transit,subway,roads,offline,sandbox,skylin
 - App Privacy: Data Not Collected.
 - Export compliance: already answered in Info.plist (no non-exempt encryption).
 - Age rating: no violence, gambling, chat, web access or user-generated content sharing inside the app. Answer the questionnaire yourself against the final build.
-- Privacy policy URL and support URL: host `privacy.html` and `support.html` from this folder.
+- Copyright: © 2026 Junius Gunaratne
+
+## URLs
+
+| Field | |
+|---|---|
+| Support URL | `https://gunaratne.com/support` |
+| Privacy Policy URL | `https://gunaratne.com/zoneborough/privacy` |
+| Marketing URL | Leave blank |
+
+Both pages are live. The privacy policy is `src/pages/ZoneboroughPrivacy.jsx` in the gunaratne.com repo. Keep it, `privacy.html` and the policy in the app the same. `support.html` has answers to common questions and isn’t on the site.
 
 ## Notes for App Review
 
-Zoneborough is an offline, single-player game. It needs no account, sign-in or network connection. To see the main features, choose Take the tour on first launch. Photos access is requested only if the player chooses Save Image when sharing a photo of their city.
+Zoneborough is an offline, single-player game. There is nothing to buy. It needs no account, sign-in or network connection. To see the main features, choose Take the tour on first launch. Photos access is requested only if the player chooses Save Image when sharing a photo of their city.
+
+Sign-in is not required. Leave that box unchecked.
 
 ## Screenshots
 
-PNG or JPEG with no transparency. Use real captures from the Release build.
+In `screenshots`, at the sizes Apple asks for, in this order. Apple scales them for smaller devices.
 
-- iPhone, large display: 1320 × 2868 or 2868 × 1320
-- iPad 13-inch: 2064 × 2752 or 2752 × 2064
-- iPhone Duo, optional for now: outer 1398 × 2034, inner 2007 × 2853 (or either turned sideways)
+| File | Text above it |
+|---|---|
+| `1-skyline.jpg` | Build your own harbor city |
+| `2-zone.jpg` | Zone homes, shops and industry |
+| `3-bridge.jpg` | Bridge the water |
+| `4-subway.jpg` | Dig a subway |
+| `5-overview.jpg` | Keep the city running |
+| `6-night.jpg` | Watch it light up at night |
 
-Suggested order: the skyline at sunset, drawing a road beside new homes, a bridge over the harbor, the underground view, City overview, the city at night.
+`iphone-6.9` is 1320 × 2868 and `ipad-13` is 2064 × 2752. They were captured in the simulator from the Release
+configuration, with a temporary launch hook to set the camera and open each screen. iPhone Duo is optional: outer
+1398 × 2034, inner 2007 × 2853.

@@ -1,8 +1,6 @@
 # Zoneborough 1.0 release steps
 
-This is a finished build for personal devices. There are no plans to submit it to the App Store now. To install it, follow Build and Test on devices. Keep the rest for later.
-
-Store text and web pages are in [store](store).
+Store text, screenshots and web pages are in [store](store).
 
 ## Before anything else
 
@@ -13,9 +11,8 @@ Store text and web pages are in [store](store).
 
 1. Use Xcode 26 or later with the iOS 26 SDK or later. App Store Connect rejects older ones.
 2. Run `./scripts/check-zoneborough.sh`. It checks saves, game rules and layouts, then builds the player and developer versions for the simulator. It doesn't sign or upload anything.
-3. In Xcode, select the Zoneborough target, then Signing & Capabilities, and choose your team. Copying the project again resets this.
-4. Raise the build number for every upload.
-5. Check that Release has neither `DEBUG` nor `ZONEBOROUGH_DEV` set.
+3. The project signs automatically with team `HM32H656B6`, the same as PodPal.
+4. Raise the build number for every upload, in the target's General tab and in `project.yml`.
 
 ## Test on devices
 
@@ -29,10 +26,10 @@ Store text and web pages are in [store](store).
 
 ## Submit
 
-1. In App Store Connect, create the app with bundle ID `com.gunaratne.zoneborough`.
-2. Replace the date and email in `store/privacy.html` and `store/support.html`. Host both and add their URLs.
-3. Fill in the listing from `store/listing.md`. Answer the age rating and App Privacy questions, and set a price.
-4. For sales in the EU, declare your trader status.
-5. In Xcode, choose Product, then Archive, then Validate App. Fix anything it reports, then distribute.
+1. The privacy policy is live at https://gunaratne.com/zoneborough/privacy. After approval, add the App Store link and badge to the game’s listing on the home page.
+2. In App Store Connect, create the app: iOS, name from `store/listing.md`, bundle ID `com.gunaratne.zoneborough`, SKU `zoneborough`. If the bundle ID isn't listed, run `./scripts/archive.sh` first, which registers it.
+3. In Terminal on the Mac, not over SSH, run `./scripts/archive.sh --upload`. Or run it without `--upload` and use Validate App and Distribute App in Xcode's Organizer. If Xcode offers to revoke a certificate, stop and check the login keychain first.
+4. Fill in the listing from `store/listing.md` and add the screenshots. Answer the age rating and App Privacy questions, and set a price.
+5. For sales in the EU, declare your trader status.
 6. Test the uploaded build in TestFlight on iPhone and iPad.
-7. Add screenshots from that build and submit for review.
+7. Choose Manually release this version, then submit for review.
