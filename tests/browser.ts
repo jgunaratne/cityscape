@@ -34,6 +34,7 @@ async function createPlayer(url: string): Promise<Page> {
   });
   await page.goto(url);
   await page.waitForSelector('#settings', { timeout: 15000 });
+  if (await page.isVisible('#welcome')) await page.click('#welcome [value="skip"]');
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
@@ -123,11 +124,11 @@ try {
   await p.click('#exitMetro');
   await p.click('#layers');
   await p.click('[data-layer="traffic"]');
-  assert.match((await p.textContent('#panel')) ?? '', /peak-hour/);
+  assert.match((await p.textContent('#panel')) ?? '', /Jammed/);
   await p.click('[data-layer=""]');
   await p.click('#close');
   await p.click('#budget');
-  assert.match((await p.textContent('#supply')) ?? '', /Peak-hour trips/);
+  assert.match((await p.textContent('#supply')) ?? '', /Trips at rush hour/);
   await p.click('#close');
   await p.click('[data-group="2"]');
   await p.click('#hand');
@@ -177,7 +178,7 @@ try {
   assert.equal(await p.textContent('#funds'), '$3,750');
   await p.click('[data-group="1"]');
   await p.mouse.move(520, 290);
-  assert.match((await p.textContent('#preview')) ?? '', /Clear 9 .*\$45.*\$55/);
+  assert.match((await p.textContent('#preview')) ?? '', /Clears 9 lots, \$55/);
   await p.mouse.click(520, 290);
   assert.equal(await p.textContent('#funds'), '$3,695');
   await p.click('#undo');
@@ -265,7 +266,6 @@ try {
     connected.portals.reduce((sum, n) => sum + n),
     1,
   );
-  await p.click('#close');
   for (let k = 0; k < 5; k++) await p.keyboard.press('Control+z');
   assert.equal(await p.textContent('#funds'), '$4,500');
   await p.click('[data-mode="3D"]');
@@ -297,7 +297,7 @@ try {
   await p.mouse.move(400, 135);
   await p.mouse.down();
   await p.mouse.move(400, 529, { steps: 3 });
-  assert.match((await p.textContent('#preview')) ?? '', /5 bridge tiles.*Golden Gate.*\$280/);
+  assert.match((await p.textContent('#preview')) ?? '', /with bridge \(Golden Gate\), \$280/);
   await p.mouse.up();
   assert.equal(await p.textContent('#funds'), '$4,220');
   await p.click('[data-tool="18"]');
@@ -310,7 +310,6 @@ try {
   assert.equal(line.stats.bridges, 5);
   assert.equal(line.bridgeStyle.filter((style) => style === 2).length, 5);
   assert.equal(line.stats.activeStops, 2);
-  await p.click('#close');
   await p.mouse.click(400, 350);
   assert.match((await p.textContent('#heading')) ?? '', /Rail bridge/);
   await p.click('#close');

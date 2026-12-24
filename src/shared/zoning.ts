@@ -39,13 +39,13 @@ export const employment: Record<number, readonly number[]> = {
 };
 export const zoningTools: readonly ToolDef[] = (
   [
-    ['Medium residential', 65],
-    ['Medium commercial', 75],
-    ['Medium industrial', 75],
-    ['High industrial', 160],
-    ['Low mixed use', 35],
-    ['Medium mixed use', 85],
-    ['High mixed use', 185],
+    ['Homes: medium', 65],
+    ['Shops: medium', 75],
+    ['Industry: medium', 75],
+    ['Industry: high', 160],
+    ['Mixed use: low', 35],
+    ['Mixed use: medium', 85],
+    ['Mixed use: high', 185],
   ] as const
 ).map(([name, cost], i) => {
   const id = 29 + i,
@@ -53,6 +53,6 @@ export const zoningTools: readonly ToolDef[] = (
     j = employment[id];
   const description =
     [r && `${r[1]}–${r[5]} residents`, j && `${j[1]}–${j[5]} jobs`].filter(Boolean).join(' and ') +
-    ' per lot';
+    ' per lot.';
   return Object.freeze({ name, id, cost, description, unlock: 0 });
 });

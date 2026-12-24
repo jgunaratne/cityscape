@@ -51,6 +51,7 @@ async function open() {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(address);
   await page.waitForSelector('#grow');
+  if (await page.isVisible('#welcome')) await page.click('#welcome [value="skip"]');
   return page;
 }
 async function countDown(page: Page, selector: string): Promise<void> {

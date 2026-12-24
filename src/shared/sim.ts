@@ -20,6 +20,7 @@ import {
   bridgeCostForRoad,
   canRezone,
   isRoadType,
+  milestonesPassed,
 } from './catalog.ts';
 export {
   POWER_PER_COAL,
@@ -53,7 +54,15 @@ import type { TrafficNetwork } from './traffic.ts';
 import type { CommuteModel } from './commute.ts';
 import { evaluateCommuteService } from './commute.ts';
 import { freewayLink } from './roadTopology.ts';
-import { siteCode, siteSize, isAnchor, siteQuote, sizesFor, wholeSite, shoreDirection } from './sites.ts';
+import {
+  siteCode,
+  siteSize,
+  isAnchor,
+  siteQuote,
+  sizesFor,
+  wholeSite,
+  shoreDirection,
+} from './sites.ts';
 import type { DetailedQuoteResult } from './sites.ts';
 import { clamp } from './util.ts';
 import { isZone, isHome, isShop, isFactory, zoneDemand, housing, employment } from './zoning.ts';
@@ -690,7 +699,10 @@ export class City {
           fastTrack++;
           rawBaseExpenses += this.fast[idx] === 2 ? 2.8 : 1.5;
         }
-        if ((x === 0 || x === N - 1 || z === 0 || z === N - 1) && (isRoadType(t) || ov === TILE.ELEVATED_FREEWAY)) {
+        if (
+          (x === 0 || x === N - 1 || z === 0 || z === N - 1) &&
+          (isRoadType(t) || ov === TILE.ELEVATED_FREEWAY)
+        ) {
           borderRoads++;
         }
         if (this.pipe[idx]) {
@@ -1600,7 +1612,7 @@ export class City {
         cost: 0,
         tiles: [],
         dirs: [],
-        error: `Unlocks at ${spec.unlock.toLocaleString()} peak population`,
+        error: `Opens at ${spec.unlock.toLocaleString('en-US')} residents`,
       };
     }
 
@@ -1822,11 +1834,7 @@ export class City {
         dirs.push(dragDirs?.[k] ?? 0);
         cost +=
           OVERPASS_COST +
-          (isWater
-            ? tool === TILE.RAIL
-              ? railBridgeCost
-              : bridgeCostForRoad(tool)
-            : spec.cost);
+          (isWater ? (tool === TILE.RAIL ? railBridgeCost : bridgeCostForRoad(tool)) : spec.cost);
       } else if (
         (isRoadType(tool) || tool === TILE.ELEVATED_FREEWAY) &&
         cur !== 0 &&
@@ -1980,14 +1988,14 @@ export class City {
     }
 
     if (tiles.length === 0) {
-      let error = 'No valid tiles selected';
-      if (sawRugged && !sawOccupied && !sawWater) error = 'Cannot build on rugged mountain terrain';
-      else if (sawWater && !sawOccupied && !sawRugged) error = 'Cannot build on water';
-      else if (sawNeedRoad && !sawOccupied) error = 'Bus stops must be placed on roads';
-      else if (sawNeedWater && !sawOccupied) error = 'Piers must be built on water';
-      else if (sawNeedShore && !sawOccupied) error = 'Water pumps must be built next to water';
-      else if (sawOccupied) error = 'Cannot overwrite occupied land';
-      else if (sawEmptyDemolish) error = 'Nothing to demolish';
+      let error = 'You can’t build here';
+      if (sawRugged && !sawOccupied && !sawWater) error = 'This land is too steep';
+      else if (sawWater && !sawOccupied && !sawRugged) error = 'You can’t build this on water';
+      else if (sawNeedRoad && !sawOccupied) error = 'Place bus stops on a road';
+      else if (sawNeedWater && !sawOccupied) error = 'Build piers on water';
+      else if (sawNeedShore && !sawOccupied) error = 'Build pumps beside water';
+      else if (sawOccupied) error = 'Something is already here';
+      else if (sawEmptyDemolish) error = 'Nothing to bulldoze here';
       return { cost: 0, tiles: [], dirs: [], error };
     }
 
@@ -1998,7 +2006,7 @@ export class City {
         tiles,
         dirs,
         cleared: [...cleared],
-        error: `Insufficient funds (need $${cost.toLocaleString()})`,
+        error: `You need $${cost.toLocaleString('en-US')}`,
       };
     }
 
@@ -2046,18 +2054,16 @@ export class City {
     if (this.stats.power < need) return 'Needs more power';
     if (this.stats.water < need) return 'Needs more water';
     if (this.stats.pipes > 0 && !this.watered[idx]) return 'Needs a water pipe nearby';
-    if (this.stats.happy < 38) return 'Needs higher happiness';
+    if (this.stats.happy < 38) return 'People need to be happier';
     return '';
   }
 
   zoneStatus(idx: number): string {
-    if (this.level[idx]) return `Level ${this.level[idx]} / 5`;
+    if (this.level[idx]) return `Level ${this.level[idx]} of 5`;
     const blocker = this.constructionBlocker(idx);
-    if (blocker) return `Zoned · ${blocker}`;
+    if (blocker) return blocker;
     const months = this.buildMonths[idx];
-    return months > 1
-      ? `Zoned · ${months} months to opening`
-      : 'Under construction · Opens next month';
+    return months > 1 ? `Opens in ${months} months` : 'Opens next month';
   }
 
   build(
@@ -2277,6 +2283,7 @@ export class City {
   }
 
   tick(): void {
+    const peakBefore = this.peak;
     this.month++;
     this.money += this.stats.net;
     if (this.bondMonths > 0) this.bondMonths--;
@@ -2391,6 +2398,7 @@ export class City {
       this.revision++;
     }
     this._recompute();
+    for (const m of milestonesPassed(peakBefore, this.peak)) this.money += m.grant;
     recordMonth(this);
   }
 

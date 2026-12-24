@@ -182,7 +182,7 @@ test('Water train stations are rejected even over rail bridges, and rugged rail 
     const x = i % N;
     const z = Math.floor(i / N);
     if (rugged(x, z)) {
-      assert.match(city.build(TILE.RAIL, [i]).error, /rugged/i);
+      assert.match(city.build(TILE.RAIL, [i]).error, /too steep/);
       break;
     }
   }

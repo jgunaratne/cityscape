@@ -63,8 +63,8 @@ test('A capacity-limited metropolis gets streets, mixed demand and room to grow 
       for (const option of candidates) {
         assert.equal(option.category, 'district');
         assert.match(option.summary, /road tiles.*new zones/);
-        assert.match(option.summary, /Wind Turbine/);
-        assert.match(option.summary, /Water Tower/);
+        assert.match(option.summary, /Wind turbine/);
+        assert.match(option.summary, /Water tower/);
       }
       const chosen = candidates.find((c) => c.toolName === 'Market district');
       assert.ok(chosen);

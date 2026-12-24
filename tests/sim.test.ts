@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { City, TOOLS, TILE, N } from '../src/shared/sim.ts';
+import { MILESTONES } from '../src/shared/catalog.ts';
 import { terrainFor } from '../src/shared/world.ts';
 import { makeChunk } from '../src/render/models.ts';
 import { isHillTunnel, HILL_TUNNEL_ELEV } from '../src/render/transport/gradedRoad.ts';
@@ -90,7 +91,9 @@ test('TOOLS metadata is indexed 0..62 with valid fields, unlocks, and immediate 
     assert.equal(typeof t.unlock, 'number');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length > 0);
-    if (i >= 12) assert.equal(t.unlock, 0, `Tool ${i} (${t.name}) should be immediately unlocked`);
+    const reward = MILESTONES.some((m) => m.unlocks === i && m.pop === t.unlock);
+    if (i >= 12 && !reward)
+      assert.equal(t.unlock, 0, `Tool ${i} (${t.name}) should be immediately unlocked`);
   }
   assert.equal(TOOLS[TILE.TRANSIT].unlock, 16000);
   for (const type of [TILE.RES, TILE.DENSE_RES, TILE.MIXED, TILE.UNIVERSITY])
@@ -343,8 +346,8 @@ test('Hilly terrain accepts roads, zones, rail, utilities, and campuses while mo
   assert.equal(city.type[hillIdx + N + 1], TILE.RAIL);
 
   // Mountain peaks remain rugged on the surface, but accept subway tunnels.
-  assert.match(city.build(TILE.ROAD, [mountainIdx]).error, /rugged/i);
-  assert.match(city.build(TILE.RES, [mountainIdx]).error, /rugged/i);
+  assert.match(city.build(TILE.ROAD, [mountainIdx]).error, /too steep/);
+  assert.match(city.build(TILE.RES, [mountainIdx]).error, /too steep/);
   assert.equal(city.build(TILE.SUBWAY_TUNNEL, [mountainIdx]).error, '');
 });
 
@@ -786,7 +789,7 @@ test('Piers build on water, Seaports allow water placement, hill roads grade/tun
   assert.equal(pierRes.error, '');
   assert.equal(pierRes.tiles.length, 2);
   assert.equal(city.stats.parks, 2);
-  const pierChunk = makeChunk(city, (waterIdx % N) & ~7, (((waterIdx / N) | 0) & ~7), 0) as unknown as {
+  const pierChunk = makeChunk(city, waterIdx % N & ~7, ((waterIdx / N) | 0) & ~7, 0) as unknown as {
     data: Record<string, unknown>;
   };
   assert.ok(pierChunk.data.box);
@@ -947,7 +950,7 @@ test('Trees tool, free cross-type rezoning, shoreline water pumps, and water pip
 
   // 3. Water pump requires shoreline land and supplies 28,000 water
   const inland = idxAt(land.x + 4, land.z + 2);
-  assert.match(city.build(TILE.WATER_PUMP, inland).error, /next to water/i);
+  assert.match(city.build(TILE.WATER_PUMP, inland).error, /beside water/);
   const shoreIdx = idxAt(72, 83);
   assert.equal(city.build(TILE.WATER_PUMP, shoreIdx).error, '');
   assert.equal(city.stats.waterPumps, 1);
@@ -1012,6 +1015,7 @@ test('New special buildings, monuments, solar plant, maglev rail, border roads, 
     [TILE.CLOCK_TOWER, 1],
     [TILE.SKY_NEEDLE, 2],
   ];
+  city.peak = 10000; // Four of these are milestone rewards.
   for (const [kind, sz] of newBuildings) {
     const res = city.build(kind, anchor, sz);
     assert.equal(res.error, '', `Failed to build ${TOOLS[kind].name}: ${res.error}`);
@@ -1041,7 +1045,7 @@ test('New special buildings, monuments, solar plant, maglev rail, border roads, 
   assert.equal(city.type[r0], TILE.ROAD);
   assert.equal(city.type[r1], TILE.RAIL);
   // Elevated Maglev bend emits curved glowing guideway geometry and survives save/load
-  const magChunk = makeChunk(city, (r1 % N) & ~7, (((r1 / N) | 0) & ~7), 0) as unknown as {
+  const magChunk = makeChunk(city, r1 % N & ~7, ((r1 / N) | 0) & ~7, 0) as unknown as {
     data: { light?: { m: number[] } };
   };
   assert.ok(magChunk.data.light && magChunk.data.light.m.length > 0);
@@ -1072,7 +1076,10 @@ test('New special buildings, monuments, solar plant, maglev rail, border roads, 
   assert.equal(city.build(TILE.SEAPORT, portAnchor, 4).error, '');
   ships.refresh(city);
   ships.update(5, 0.5, city);
-  assert.ok(ships.rigs.filter((r) => r.group.visible).length >= 1, 'Expected container ship at sea');
+  assert.ok(
+    ships.rigs.filter((r) => r.group.visible).length >= 1,
+    'Expected container ship at sea',
+  );
   city.build(TILE.CLEAR, portAnchor);
   ships.refresh(city);
   ships.update(6, 0, city);

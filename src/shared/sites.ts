@@ -29,12 +29,12 @@ export interface DetailedQuoteResult {
 
 export const specialTools: readonly ToolDef[] = (
   [
-    ['Seaport', 1300, 'Freight docks · Build on water or along the shoreline. Creates shipping jobs.'],
-    ['Airport', 2600, 'Regional terminal and runway · Adds jobs and attracts businesses.'],
-    ['Shipping yard', 450, 'Freight warehouses and container storage · More jobs with a seaport.'],
-    ['Public beach', 120, 'Build next to water to attract visitors and improve happiness.'],
-    ['High school', 750, 'Secondary education · Helps nearby families and supports growth.'],
-    ['University', 2100, 'Higher education · Supports skilled jobs and commercial growth.'],
+    ['Seaport', 1300, 'Adds shipping jobs. Build on water or the shoreline.'],
+    ['Airport', 2600, 'Adds jobs and attracts businesses.'],
+    ['Shipping yard', 450, 'Adds freight jobs, and more with a seaport.'],
+    ['Public beach', 120, 'Makes people happier. Build beside water.'],
+    ['High school', 750, 'Serves nearby families and helps the city grow.'],
+    ['University', 2100, 'Supports skilled jobs and shops.'],
   ] as const
 ).map(([name, cost, description], i) =>
   Object.freeze({ id: 23 + i, name, cost, description, unlock: 0 }),
@@ -42,14 +42,14 @@ export const specialTools: readonly ToolDef[] = (
 
 export const civicTools: readonly CivicToolDef[] = (
   [
-    ['City Hall', 950, 80, 65, 'Coordinates services and improves civic happiness.'],
-    ['Hospital', 1150, 190, 180, 'Health coverage supports nearby homes.'],
-    ['Fire station', 550, 80, 28, 'Local fire protection improves livability.'],
-    ['Police station', 600, 85, 38, 'Safety coverage helps nearby neighborhoods.'],
-    ['Public library', 475, 55, 20, 'Local learning and education coverage.'],
-    ['Science museum', 1200, 100, 95, 'Education and tourism support jobs.'],
-    ['Stadium', 2100, 175, 330, 'Large recreation venue generating visitor trips.'],
-    ['Zoo', 1400, 130, 110, 'Family attraction providing green space and jobs.'],
+    ['City hall', 950, 80, 65, 'Makes people happier.'],
+    ['Hospital', 1150, 190, 180, 'Health care for nearby homes.'],
+    ['Fire station', 550, 80, 28, 'Makes nearby homes safer.'],
+    ['Police station', 600, 85, 38, 'Makes nearby homes safer.'],
+    ['Public library', 475, 55, 20, 'Education for nearby homes.'],
+    ['Science museum', 1200, 100, 95, 'Adds education, visitors and jobs.'],
+    ['Stadium', 2100, 175, 330, 'Draws visitors and adds jobs.'],
+    ['Zoo', 1400, 130, 110, 'Adds green space and jobs.'],
   ] as const
 ).map(([name, cost, upkeep, jobs, description], i) =>
   Object.freeze({
@@ -58,7 +58,7 @@ export const civicTools: readonly CivicToolDef[] = (
     cost,
     upkeep,
     jobs,
-    description: `${description} $${upkeep}/mo`,
+    description: `${description} $${upkeep} a month.`,
     unlock: 0,
   }),
 );
@@ -96,9 +96,8 @@ const sizes: Record<number, readonly number[]> = {
 const single: readonly number[] = [1];
 export const sizesFor = (t: number): readonly number[] => sizes[t] ?? single;
 export function siteDescription(tool: ToolDef, size: number): string {
-  if (size === 4 && tool.id === 21)
-    return 'Powers 32,000 residents · $160/month. Causes smog near homes.';
-  if (size === 4 && tool.id === 22) return 'Powers 135,000 residents · $467/month. No local smog.';
+  if (size === 4 && tool.id === 21) return 'Powers 32,000 residents. $160 a month. Causes smog.';
+  if (size === 4 && tool.id === 22) return 'Powers 135,000 residents. $467 a month. No smog.';
   return tool.description;
 }
 export const siteCost = (tool: ToolDef, size: number): number =>
@@ -196,7 +195,7 @@ export function siteQuote(
     )
   )
     return fail(
-      tool.id === 23 ? 'Choose an empty site on water or shoreline' : 'Choose an empty, flat site on land',
+      tool.id === 23 ? 'Choose an empty spot on the shoreline' : 'Choose empty, flat land',
       tiles,
     );
   if (

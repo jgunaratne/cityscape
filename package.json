@@ -16,9 +16,10 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "benchmark": "node --import tsx tests/benchmark.ts",
     "test:browser": "node --import tsx tests/browser.ts",
+    "test:start": "node --import tsx tests/start-browser.ts",
     "test:regions": "node --import tsx tests/regions-browser.ts",
     "test:away": "node --import tsx tests/away-browser.ts && node --import tsx tests/clock-browser.ts",
-    "test:e2e": "npm run build && node --import tsx tests/browser.ts && node --import tsx tests/regions-browser.ts && node --import tsx tests/away-browser.ts && node --import tsx tests/clock-browser.ts"
+    "test:e2e": "npm run build && node --import tsx tests/start-browser.ts && node --import tsx tests/browser.ts && node --import tsx tests/regions-browser.ts && node --import tsx tests/away-browser.ts && node --import tsx tests/clock-browser.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito-sans": "5.2.5",

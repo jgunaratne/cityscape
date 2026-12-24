@@ -7,10 +7,23 @@ import { AwayMode } from './session/away.ts';
 import { pauseLabel } from './shared/pilotClock.ts';
 import { GameSession } from './session/session.ts';
 import { Effects } from './audio/effects.ts';
+import { milestonesPassed } from './shared/catalog.ts';
+import {
+  keepSave,
+  readSaves,
+  readBackup,
+  makeBackup,
+  backupName,
+  restoreSave,
+} from './session/saves.ts';
+import type { EarlierSave } from './session/saves.ts';
+import { Tour, steps } from './ui/tour.ts';
+import type { TourAction, TourGame } from './ui/tour.ts';
 import { densities, zoneGroup } from './shared/zoning.ts';
 import { sizesFor, siteCost, siteSize, siteDescription, wholeSite } from './shared/sites.ts';
 import './ui/style.css';
 import './ui/bridgePicker.css';
+import './ui/panels.css';
 import { bridgeButton, bridgePanel } from './ui/bridgePicker.ts';
 import { BRIDGE_STYLES, isBridgeTool } from './shared/bridgeStyles.ts';
 import { towerSite, towerParcels } from './render/buildings/towerParcels.ts';
@@ -34,7 +47,6 @@ import {
   $,
   fmt,
   cash,
-  net,
   groups,
   rank,
   button,
@@ -42,6 +54,10 @@ import {
   accounts,
   supply,
   toolOption,
+  legend,
+  savesPanel,
+  restorePanel,
+  monthsOfMoneyLeft,
 } from './ui/hud.ts';
 import type { IconName } from './ui/hud.ts';
 
@@ -96,7 +112,7 @@ const canvas = byId<HTMLCanvasElement>('city');
 function initView(): View {
   if (!canvas.getContext('webgl2', { powerPreference: 'high-performance' })) {
     byId('hud').innerHTML =
-      '<output>Zoneborough needs WebGL 2. Enable hardware acceleration or try a different browser.</output>';
+      '<output>Zoneborough can’t start. Turn on hardware acceleration, or try another browser.</output>';
     throw new Error('WebGL 2 is unavailable');
   }
   return new View(canvas, city);
@@ -187,7 +203,7 @@ function renderMusic(): void {
   const { title } = score[music.index];
   const playing = music.enabled;
   const label = playing ? 'Pause music' : 'Play music';
-  soundButton('music', playing ? 'AudioLines' : 'Music2', `${label} (M) · ${title}`);
+  soundButton('music', playing ? 'AudioLines' : 'Music2', `${label} (M): ${title}`);
   const musicBtn = byId('music');
   musicBtn.classList.toggle('playing', playing);
   musicBtn.dataset.state = !playing
@@ -226,15 +242,15 @@ function lighting(mode: string): void {
   music.followLight(view.lighting);
   const [glyph, desc, next] = (
     {
-      day: ['Sun', 'Daylight', 'golden hour'],
-      sunset: ['Sunset', 'Golden hour', 'night'],
-      night: ['MoonStar', 'Night', 'daylight'],
+      day: ['Sun', 'Day', 'sunset'],
+      sunset: ['Sunset', 'Sunset', 'night'],
+      night: ['MoonStar', 'Night', 'day'],
     } as const
   )[view.lighting];
   byId('lightIcon').innerHTML = icon(glyph, 21);
   const lightCycle = byId('lightCycle');
   lightCycle.dataset.light = view.lighting;
-  lightCycle.title = `${desc} · Switch to ${next} (L)`;
+  lightCycle.title = `${desc}. Switch to ${next} (L)`;
   lightCycle.setAttribute('aria-label', lightCycle.title);
   lightCycle.setAttribute('aria-describedby', 'date');
   const lightingEl = $('lighting') as HTMLSelectElement | null;
@@ -262,6 +278,17 @@ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const each = <T extends Element = HTMLElement>(selector: string, fn: (el: T) => void): void =>
   document.querySelectorAll<T>(selector).forEach(fn);
 const press = (node: Element, v: boolean): void => node.setAttribute('aria-pressed', String(v));
+/** Announce rewards and unlocks when the peak population rises. */
+function celebrate(before: number, after: number): void {
+  const reached = milestonesPassed(before, after).at(-1);
+  const opened = TOOLS.filter((t) => before < t.unlock && t.unlock <= after).at(-1);
+  if (reached)
+    notify(
+      `${fmt(reached.pop)} residents! You earned ${cash(reached.grant)} and the ${TOOLS[reached.unlocks].name.toLowerCase()}.`,
+    );
+  else if (opened) notify(`You unlocked the ${opened.name.toLowerCase()}!`);
+  if (opened) renderBrush();
+}
 function notify(message: string): void {
   clearTimeout(noteTimer);
   const noteEl = byId('note');
@@ -295,13 +322,12 @@ const room = new Multiplayer({
       openPanel('multiplayer');
       notify('Shared city connected');
     } else {
-      const unlocked =
-        city.peak < next.peak && TOOLS.some((t) => city.peak < t.unlock && t.unlock <= next.peak);
+      const before = city.peak;
       city = next;
       view.city = next;
       progress = state.progress;
       speed = state.speed;
-      if (unlocked) renderBrush();
+      celebrate(before, next.peak);
     }
     update();
   },
@@ -350,20 +376,21 @@ const away = new AwayMode({
     }
     // Keep the camera and active tools intact while the other player builds.
     const next = City.load(msg.save);
-    const unlocked = TOOLS.some((t) => city.peak < t.unlock && next.peak >= t.unlock);
+    const before = city.peak;
     city = next;
     view.city = next;
     speed = msg.speed;
     view.needsFrame = true;
-    if (unlocked) renderBrush();
+    celebrate(before, next.peak);
     saveSolo();
     update();
     if (msg.command === 'plan') notify(msg.paused || `Nova · ${msg.report?.actions[0]}`);
     else if (msg.command === 'district') growth.receive({ built: true });
-    else if (msg.command === 'undo') notify('Build undone · cost refunded');
+    else if (msg.command === 'undo') notify('Undone. You got your money back.');
     else if (typeof msg.tool === 'number' && Number.isInteger(msg.tool)) {
       effects.play(msg.tool);
-      if (msg.command === 'build') notify(`${TOOLS[msg.tool].name} · −${cash(msg.cost ?? 0)}`);
+      if (msg.command === 'build')
+        notify(`${TOOLS[msg.tool].name} built for ${cash(msg.cost ?? 0)}`);
     }
   },
   restore(save, rate) {
@@ -406,7 +433,7 @@ const growth = new Growth(room, view, (plan) => {
   closePanel();
   update();
   notify(
-    `${plan.name} ${plan.recovery ? 'built' : 'zoned'} · −${cash(plan.cost)} · Ctrl Z to undo`,
+    `${plan.name} ${plan.recovery ? 'built' : 'zoned'} for ${cash(plan.cost)}. Press Ctrl Z to undo.`,
   );
 });
 function save(silent = false) {
@@ -419,11 +446,161 @@ function saveSolo(silent = true) {
     localStorage.setItem(SAVE, snapshot);
     saved = true;
     dirty = false;
-    if (!silent) notify('City saved in this browser');
+    keepEarlierSave();
+    if (!silent) notify('City saved');
   } catch {
-    notify('Could not save. Check available browser storage.');
+    notify('Your city couldn’t be saved. Free up some browser storage, then try again.');
   }
 }
+// Keep an earlier save every few minutes, once the city has moved on.
+const saveSpacing = 5 * 60 * 1000;
+function keepEarlierSave(): void {
+  const last = readSaves(localStorage).find((s) => !s.replaced);
+  if (
+    last &&
+    (Date.now() - last.at < saveSpacing || (last.name === city.name && last.month === city.month))
+  )
+    return;
+  keepSave(localStorage, city);
+}
+let pendingRestore: EarlierSave | null = null;
+const canReplaceCity = (): boolean => {
+  if (!room.socket && !away.active && !away.locked) return true;
+  notify(
+    room.socket ? 'Leave the shared city first.' : 'Turn off Autopilot before replacing your city.',
+  );
+  return false;
+};
+function askToRestore(save: EarlierSave): void {
+  if (!canReplaceCity()) return;
+  pendingRestore = save;
+  openPanel('restore');
+}
+function finishRestore(): void {
+  if (!pendingRestore || !canReplaceCity()) return;
+  try {
+    const next = restoreSave(localStorage, city, pendingRestore);
+    pendingRestore = null;
+    atlas = null;
+    tour.stop();
+    switchCity(next, `Restored ${next.name}`);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : 'That city couldn’t be restored.');
+  }
+}
+function download(data: Blob, name: string): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(data);
+  link.download = name;
+  link.click();
+  // Give the browser time to start reading the file before it is released.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+function importBackup(): void {
+  if (!canReplaceCity()) return;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      askToRestore(readBackup(await file.text()));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'That file couldn’t be opened.');
+    }
+  };
+  input.click();
+}
+function savePhoto(): void {
+  closePanel();
+  // The drawing buffer is only readable in the same task that drew it.
+  view.needsFrame = true;
+  view.draw(elapsed);
+  canvas.toBlob((blob) => {
+    if (blob) download(blob, backupName(city).replace(/zoneborough\.json$/, 'png'));
+    notify(blob ? 'Photo saved' : 'The photo couldn’t be taken. Try again.');
+  }, 'image/png');
+}
+const tour = new Tour();
+const tourGame = (): TourGame => ({
+  city,
+  speed,
+  group: tool === null || handActive ? null : activeGroup(),
+  inspecting: panel === 'inspect',
+  busy: tool !== null || handActive,
+});
+const tourActions: Record<TourAction, () => void> = {
+  roads: () => select(1),
+  homes: () => select(2),
+  shops: () => select(3),
+  utilities: () => select(6),
+  faster: () => setSpeed(2),
+  putAway: () => select(null),
+};
+let tourKey = '';
+function renderTour(): void {
+  const el = byId('tour');
+  const game = tourGame();
+  if (tour.check(game)) tourKey = '';
+  el.hidden = !tour.active;
+  if (!tour.active) {
+    tourKey = '';
+    return;
+  }
+  const { status, action } = tour.help(game);
+  const key = [tour.step, status, action?.[0]].join();
+  if (key === tourKey) return;
+  tourKey = key;
+  const focused = el.contains(document.activeElement);
+  el.innerHTML = tour.done
+    ? `<h2>You’re ready${button('tourEnd', 'X', 'Close')}</h2><p>That’s everything you need. The tour is in How to play if you want it again.</p><button id="tourFinish" class="primary">Keep building</button>`
+    : `<h2><i>${tour.step + 1}/${steps.length}</i>${steps[tour.step].title}${button('tourEnd', 'X', 'End the tour')}</h2>
+      <p>${steps[tour.step].text}</p><div class="tour-row"><span role="status">${status}</span>${action ? `<button id="tourAction" data-tour="${action[0]}" class="primary">${action[1]}</button>` : ''}<button id="tourSkip">Skip</button></div>`;
+  // A finished step replaces the buttons. Don't strand keyboard focus on the page.
+  if (focused)
+    el.querySelector<HTMLElement>('.primary, #tourSkip')?.focus({
+      preventScroll: true,
+    });
+}
+function startTour(): void {
+  closePanel();
+  select(null);
+  if (!speed) setSpeed(1);
+  tour.start(city);
+  tourKey = '';
+  renderTour();
+}
+function welcome(): void {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'welcome';
+  dialog.setAttribute('aria-labelledby', 'welcomeTitle');
+  dialog.innerHTML = `<h1 id="welcomeTitle" tabindex="-1" autofocus>Welcome to Zoneborough</h1><p>Plan a town by the sea and watch it grow.</p>
+    <button value="tour" class="primary"><span>Take the tour<small>Learn the basics in 5 minutes</small></span></button>
+    <button value="empty" class="row">${icon('Trees', 18)}<span>Start from scratch<small>An empty coast, all yours</small></span></button>
+    <button value="skip" class="row">${icon('Play', 18)}<span>Jump in<small>Take over Port Azure, a small town</small></span></button>`;
+  dialog.addEventListener('click', (e) => {
+    const choice = e.target instanceof Element ? e.target.closest('button') : null;
+    if (choice) dialog.close(choice.value);
+  });
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    welcoming = false;
+    if (dialog.returnValue === 'empty') {
+      loadSession(new City(false), 1, 0);
+      notify('Start with a road, then add homes beside it.');
+    }
+    // Remember the choice, so a reload doesn't ask again.
+    saveSolo();
+    update();
+    canvas.focus({ preventScroll: true });
+    if (dialog.returnValue === 'tour') startTour();
+  });
+  document.body.append(dialog);
+  welcoming = true;
+  dialog.showModal();
+}
+let welcoming = false;
 function refreshReport(): void {
   if (panel === 'funding') showFunding(city, room.leader);
   if (panel === 'trends') showTrends(city);
@@ -431,7 +608,7 @@ function refreshReport(): void {
 function setPolicy(key: string, value: unknown): void {
   const res = session.setPolicy(key, value);
   if (res.remote) return;
-  if (!res.ok) return notify('Check the service level or outstanding bond.');
+  if (!res.ok) return notify('That couldn’t be changed. You may already have a loan.');
   dirty = true;
   save(true);
   update();
@@ -446,26 +623,27 @@ function update(): void {
   growBtn.classList.toggle('shortage', shortage);
   growBtn.querySelector('span')!.textContent = shortage ? 'Resolve growth' : 'Grow city';
   growBtn.title = shortage
-    ? 'Resolve growth · Preview a capacity fix'
+    ? 'Resolve growth: see how to add power or water'
     : away.active
-      ? `Grow city · AI Autopilot: ${away.label}`
+      ? `Grow city. AI Autopilot: ${away.label}`
       : 'Grow city with Nova';
   growBtn.setAttribute('aria-label', growBtn.title);
   const s = city.stats;
   byId('name').textContent = city.name;
+  renderTour();
   document.title = `Zoneborough · ${city.name}`;
   byId('rank').textContent = rank(city.peak);
   byId('funds').textContent = cash(city.money);
   const netEl = byId('net');
-  netEl.textContent = net(s.net) + ' / mo';
-  netEl.style.color = s.net < 0 ? '#ff937e' : '';
+  netEl.textContent = (s.net > 0 ? '+' : '') + cash(s.net) + ' a month';
+  netEl.style.color = s.net < 0 ? '#ff8a7a' : '';
   byId('pop').textContent = fmt(s.pop);
   byId('happy').textContent = s.happy + '%';
   byId('date').textContent = `${months[city.month % 12]} ${2026 + Math.floor(city.month / 12)}`;
   s.demand.forEach((v, i) => (byId('d' + i).style.width = v + '%'));
   byId('demand').setAttribute(
     'aria-label',
-    `Zone demand: residential ${s.demand[0]}%, commercial ${s.demand[1]}%, industrial ${s.demand[2]}%`,
+    `City needs: homes ${s.demand[0]}%, shops ${s.demand[1]}%, industry ${s.demand[2]}%`,
   );
   each('[data-mode]', (el) => press(el, el.dataset.mode === view.mode));
   each('[data-speed]', (el) => press(el, Number(el.dataset.speed) === speed));
@@ -489,24 +667,35 @@ function update(): void {
   )
     renderPanel();
 }
+let moneyWarning: number | null = null;
+function warnAboutMoney(before: number): void {
+  if (before > 0 && city.money <= 0) {
+    moneyWarning = city.month;
+    return notify('You’re out of money. Raise taxes in City overview.');
+  }
+  const left = monthsOfMoneyLeft(city);
+  if (city.money <= 0 || left === null || left > 3) return;
+  // Loading an older save can move the calendar back.
+  if (moneyWarning !== null && moneyWarning <= city.month && city.month - moneyWarning < 6) return;
+  moneyWarning = city.month;
+  notify('Money is running low. Raise taxes in City overview.');
+}
 function advance(): void {
   if (away.active) {
     away.edit('tick');
     return;
   }
   const before = city.peak,
-    old = city.stats;
+    old = city.stats,
+    oldMoney = city.money;
   city.tick();
   dirty = true;
-  for (const t of TOOLS)
-    if (before < t.unlock && city.peak >= t.unlock) {
-      notify(`${t.name} unlocked at ${fmt(t.unlock)} residents!`);
-      renderBrush();
-    }
+  celebrate(before, city.peak);
   if (old.pop <= old.water && city.stats.pop > city.stats.water)
-    notify('Growth paused: not enough water. Choose Resolve growth for a fix.');
+    notify('Your city needs more water. Choose Resolve growth for a fix.');
   else if (old.pop <= old.power && city.stats.pop > city.stats.power)
-    notify('Growth paused: not enough power. Choose Resolve growth for a fix.');
+    notify('Your city needs more power. Choose Resolve growth for a fix.');
+  else warnAboutMoney(oldMoney);
   update();
 }
 function setSpeed(v: number): void {
@@ -546,7 +735,7 @@ function renderPanel(): void {
       : panel === 'regionGate'
         ? [
             'Regions',
-            `<p>Turn off Autopilot to switch cities safely. Your current city and all completed work will be saved. You can turn Nova back on in any city.</p><button id="stopForRegions" class="primary">Turn off Autopilot &amp; open Regions</button>`,
+            `<p>Turn off Autopilot to switch cities. Your city will be saved, and you can turn Nova back on at any time.</p><button id="stopForRegions" class="primary">Turn off Autopilot &amp; open Regions</button>`,
           ]
         : panel === 'regions'
           ? regionalPanel(atlas!, selectedSlot!)
@@ -560,7 +749,11 @@ function renderPanel(): void {
                   ? growth.markup()
                   : panel === 'multiplayer'
                     ? room.markup()
-                    : panelMarkup(panel, city, view, inspected, saved);
+                    : panel === 'saves'
+                      ? savesPanel(readSaves(localStorage))
+                      : panel === 'restore' && pendingRestore
+                        ? restorePanel(pendingRestore)
+                        : panelMarkup(panel, city, view, inspected, saved);
   const p = byId('panel');
   p.classList.toggle('atlas-panel', panel === 'regions');
   if (panel === 'bridgeStyles') p.setAttribute('role', 'dialog');
@@ -572,6 +765,10 @@ function renderPanel(): void {
     paintThumbnails(atlas!);
   }
   p.setAttribute('aria-labelledby', 'heading');
+  if (panel === 'saves')
+    for (const save of readSaves(localStorage))
+      p.querySelector(`[data-save-name="${save.at}"]`)!.textContent = save.name;
+  if (panel === 'restore' && pendingRestore) byId('restoreName').textContent = pendingRestore.name;
   if (panel === 'settings') {
     renderMusic();
     byId<HTMLInputElement>('effectsVolume').value = String(Math.round(effects.volume * 100));
@@ -586,7 +783,7 @@ function renderPanel(): void {
 }
 function openPanel(name: string): void {
   if (panel === 'centerPlan') clearDensityPreview();
-  if (['regions', 'newCity', 'centerPlan'].includes(name) && room.socket)
+  if (['regions', 'newCity', 'centerPlan', 'saves', 'restore'].includes(name) && room.socket)
     return notify('Return to solo play to manage your region.');
   if (name === 'regions') {
     if (!away.active) {
@@ -602,9 +799,12 @@ function openPanel(name: string): void {
 
   if (name === 'away' && room.socket)
     return notify('Leave the shared room to use Autopilot in your solo city.');
-  if (away.active && ['multiplayer', 'newCity', 'regions', 'centerPlan'].includes(name)) {
+  if (
+    away.active &&
+    ['multiplayer', 'newCity', 'regions', 'centerPlan', 'saves', 'restore'].includes(name)
+  ) {
     name = 'away';
-    notify('Turn off Autopilot before switching cities or rezoning.');
+    notify('Turn off Autopilot first.');
   }
   if (panel === 'growth') growth.reset();
   if (room.state && name === 'cityMenu') name = 'sharedMenu';
@@ -617,6 +817,7 @@ function openPanel(name: string): void {
   renderPanel();
   byId('panel').scrollTop = 0;
   byId('close').focus({ preventScroll: true });
+  renderTour();
 }
 function toggle(name: string): void {
   if (panel === name) closePanel();
@@ -661,7 +862,7 @@ function shapeControls(): string {
       .join('')}</div>`;
   if (!canBend()) return '';
   return `<div class="path-mode" aria-label="Route shape" role="group">
-  <button id="gridPath" aria-pressed="${!bend}" title="Straight runs">${icon('CornerDownRight', 15)}Grid</button>
+  <button id="gridPath" aria-pressed="${!bend}" title="Straight">${icon('CornerDownRight', 15)}Straight</button>
   <button id="curvePath" aria-pressed="${!!bend}" title="Curve (C)">${icon('Spline', 15)}Curve</button>
   <button id="flipPath" ${!bend ? 'disabled' : ''} title="Flip curve (F)" aria-label="Flip curve">${icon('FlipHorizontal2', 16)}</button></div>`;
 }
@@ -673,27 +874,25 @@ const shelves: readonly (readonly [string, readonly number[]])[] = [
   ['Transport', [23, 24, 25, 9, 53]],
 ];
 const serviceTools = shelves.flatMap((row) => row[1]);
+const parkTools = [5, 49, 26, 48];
 const utilityTools = [6, 56, 21, 22, 7, 50, 51];
 const roadTools = [1, 12, 13, 14, 47, 15],
   transitTools = [16, 17, 36, 62, 46, 18, 19, 20, 37];
+function activeGroup(): number | null {
+  if (tool === null) return null;
+  if (zoneGroup(tool)) return zoneGroup(tool);
+  if (roadTools.includes(tool)) return 1;
+  if (transitTools.includes(tool)) return 16;
+  if (utilityTools.includes(tool)) return 6;
+  if (serviceTools.includes(tool)) return 8;
+  return parkTools.includes(tool) ? 5 : tool;
+}
 function renderBrush(): void {
   const el = byId('brush');
   const focused = el.contains(document.activeElement) ? document.activeElement : null;
   const previousGroup = document.querySelector<HTMLElement>('[data-group][aria-pressed="true"]');
   press(byId('hand'), handActive);
-  const group =
-    (tool !== null ? zoneGroup(tool) : 0) ||
-    (tool !== null && roadTools.includes(tool)
-      ? 1
-      : tool !== null && transitTools.includes(tool)
-        ? 16
-        : tool !== null && utilityTools.includes(tool)
-          ? 6
-          : tool !== null && serviceTools.includes(tool)
-            ? 8
-            : tool === 26
-              ? 5
-              : tool);
+  const group = activeGroup();
   el.classList.toggle('services', group === 8 || group === 16);
   el.classList.toggle('shelves', group === 8);
   each('[data-group]', (btn) => press(btn, !handActive && Number(btn.dataset.group) === group));
@@ -711,18 +910,18 @@ function renderBrush(): void {
     1: roadTools,
     16: transitTools,
     ...densities,
-    5: [5, 49, 26, 48],
+    5: parkTools,
     6: utilityTools,
     8: shelves.find((row) => row[1].includes(activeTool))?.[1],
   };
   const options = group !== null ? optionsMap[group] : undefined;
   const t = TOOLS[activeTool];
   const hint = [10, 11, 35].includes(activeTool)
-    ? `${t.description} · Zone adjacent lots or a 2×2 block to grow taller towers.`
+    ? `${t.description} Zone a 2×2 block for taller towers.`
     : isZone(activeTool)
-      ? `${t.description} · Opens in 2–4 months with roads and utilities.`
+      ? `${t.description} Opens in 2–4 months.`
       : singleSite()
-        ? `${footprintSize}×${footprintSize} · ${cash(siteCost(t, footprintSize))} · ${siteDescription(t, footprintSize)}`
+        ? `${cash(siteCost(t, footprintSize))} for ${footprintSize}×${footprintSize}. ${siteDescription(t, footprintSize)}`
         : t.description;
   const categories =
     group === 8
@@ -732,7 +931,7 @@ function renderBrush(): void {
     categories +
     (options
       ? options.map((k) => toolOption(city, k, activeTool)).join('')
-      : `<div class="info">${t.name} · ${cash(t.cost)} / tile<small>${activeTool === 1 ? 'Drag to draw · Bridges $25' : activeTool === 0 ? 'Drag to clear lots' : 'Drag to plant parks'}</small></div>`) +
+      : `<div class="info">${t.name}, ${cash(t.cost)} per lot<small>${t.description}</small></div>`) +
     button('undo', 'Undo2', 'Undo last build (Ctrl Z)') +
     button('cancel', 'X', 'Finish building (Esc)') +
     shapeControls() +
@@ -757,7 +956,7 @@ function renderBrush(): void {
 }
 function select(k: number | null): void {
   if (k !== null && city.peak < TOOLS[k].unlock) {
-    notify(`Reach ${fmt(TOOLS[k].unlock)} residents to unlock ${TOOLS[k].name}.`);
+    notify(`${TOOLS[k].name} opens at ${fmt(TOOLS[k].unlock)} residents.`);
     return;
   }
   if (k !== null) closePanel();
@@ -793,9 +992,9 @@ function undo(): void {
   if (!res.remote) {
     if (res.ok) {
       dirty = true;
-      notify('Build undone · cost refunded');
+      notify('Undone. You got your money back.');
       update();
-    } else notify('No builds to undo');
+    } else notify('Nothing to undo');
   }
   hidePreview();
 }
@@ -815,7 +1014,7 @@ function build(target: number, indices: number[]): void {
     dirty = true;
     update();
     effects.play(target);
-    if (style && !result.cost) notify(`Bridge updated · ${BRIDGE_STYLES[style]}`);
+    if (style && !result.cost) notify('Bridge style changed');
     else if (
       (isRoadType(target) || target === 15) &&
       result.tiles.some((i) => {
@@ -824,22 +1023,22 @@ function build(target: number, indices: number[]): void {
         return x === 0 || x === N - 1 || z === 0 || z === N - 1;
       })
     ) {
-      notify('Neighbor road connected at map border · Regional trade active! Open Regions to link cities.');
-    } else if (upgrading) notify(`Road upgraded to ${TOOLS[target].name} · −${cash(result.cost)}`);
+      notify('This road leaves the city. Open Regions to connect it to another one.');
+    } else if (upgrading) notify(`Upgraded for ${cash(result.cost)}`);
     else if (isZone(target)) {
       const blocked = result.tiles.find((i) => city.constructionBlocker(i));
       const message =
         blocked !== undefined
           ? city.constructionBlocker(blocked)
           : speed
-            ? 'Buildings open in 2–4 months'
-            : 'Resume time to start construction';
+            ? 'Buildings open in 2–4 months.'
+            : 'Press play to start building.';
       notify(
-        `${result.tiles.length} ${result.tiles.length === 1 ? 'lot' : 'lots'} zoned · ${message}`,
+        `${result.tiles.length} ${result.tiles.length === 1 ? 'lot' : 'lots'} zoned. ${message}`,
       );
     } else
       notify(
-        `${result.tiles.length} ${result.tiles.length === 1 ? 'tile' : 'tiles'} ${target === 0 ? 'cleared' : 'built'} · −${cash(result.cost)}`,
+        `${result.tiles.length} ${result.tiles.length === 1 ? 'tile' : 'tiles'} ${target === 0 ? 'cleared' : 'built'} for ${cash(result.cost)}`,
       );
   }
   hidePreview();
@@ -866,13 +1065,17 @@ function densityMarkup(): [string, string] {
   const { cost, up, down, residents } = densityDraft!;
   return [
     'Downtown density',
-    `<p>Preview a dense center, a mid-rise belt and low-density outskirts. Uses stay the same: homes remain homes, shops remain shops.</p>
-    <div class="ramp density"></div><small>Green: low · Blue: medium · Purple: high</small>
+    `<p>Tall buildings in the center, lower ones toward the edge. Homes stay homes, and shops stay shops.</p>
+    ${legend([
+      ['#a8ee80', 'Low'],
+      ['#3da9ff', 'Medium'],
+      ['#c35bff', 'High'],
+    ])}
     <label class="line">Only raise density <input type="checkbox" id="onlyRaise" ${densityDraft!.infill ? 'checked' : ''}></label>
-    <div class="line">Upzone<b>${fmt(up)} lots</b></div><div class="line">Downzone<b>${fmt(down)} lots</b></div>
-    <p class="warning">${up + down ? `Rebuilding vacates ${fmt(up + down)} lots, displacing ${fmt(residents)} residents. New buildings need road access, utilities and 2–4 game months.` : 'No changes needed.'}</p>
-    <button id="applyDensity" class="primary" ${cost > city.money || !cost ? 'disabled' : ''}>Rezone · ${cash(cost)}</button>
-    ${cost > city.money ? '<p>Not enough funds.</p>' : ''}<button class="row" id="cancelDensity">Cancel preview</button>`,
+    <div class="line">Denser<b>${fmt(up)} lots</b></div><div class="line">Less dense<b>${fmt(down)} lots</b></div>
+    <p class="warning">${up + down ? `${fmt(residents)} residents will move out while ${fmt(up + down)} lots are rebuilt. That takes 2–4 months.` : 'No changes needed.'}</p>
+    <button id="applyDensity" class="primary" ${cost > city.money || !cost ? 'disabled' : ''}>Rezone for ${cash(cost)}</button>
+    ${cost > city.money ? `<p>You need ${cash(cost)}.</p>` : ''}<button class="secondary" id="cancelDensity">Cancel</button>`,
   ];
 }
 async function showAtlas(starter?: boolean): Promise<void> {
@@ -897,17 +1100,19 @@ async function showAtlas(starter?: boolean): Promise<void> {
     byId('close').focus({ preventScroll: true });
   } catch (error) {
     closePanel();
-    notify(error instanceof Error && error.message ? error.message : 'Could not load city maps.');
+    notify(
+      error instanceof Error && error.message ? error.message : 'The city maps couldn’t be loaded.',
+    );
   }
 }
-function switchCity(next: City): void {
+function switchCity(next: City, message = `Now playing ${next.name}`): void {
   closePanel();
   loadSession(next, 1, 0);
   saved = true;
   dirty = false;
   update();
   canvas.focus({ preventScroll: true });
-  notify(`Now playing ${city.name}`);
+  notify(message);
 }
 function manageRegion(operation: () => void): void {
   if (panel !== 'regions' || room.socket || away.active) return;
@@ -947,7 +1152,7 @@ const actions: Record<string, (() => void | Promise<void>) | undefined> = {
     dirty = true;
     save(true);
     update();
-    notify('Density plan applied · Ctrl Z to undo');
+    notify('Downtown rezoned. Press Ctrl Z to undo.');
   },
   cancelDensity: () => closePanel(true),
   exitMetro: () => cutaway(false),
@@ -969,8 +1174,8 @@ const actions: Record<string, (() => void | Promise<void>) | undefined> = {
     if (music.enabled && music.active)
       notify(
         music.muted || !music.volume
-          ? 'Music is muted. Adjust the volume in Settings.'
-          : `Now playing: ${score[music.index].title} · Volume in Settings`,
+          ? 'Music is off. Turn it up in Settings.'
+          : `Now playing: ${score[music.index].title}`,
       );
   },
   scorePlay: () => music.toggle(),
@@ -1039,10 +1244,6 @@ const actions: Record<string, (() => void | Promise<void>) | undefined> = {
   home: () => view.home(),
   cancel: () => select(null),
   undo,
-  save: () => {
-    save();
-    renderPanel();
-  },
   starter: () => fresh(true),
   empty: () => fresh(false),
   enlarge: () => {
@@ -1052,6 +1253,31 @@ const actions: Record<string, (() => void | Promise<void>) | undefined> = {
     enlargeBtn.setAttribute('aria-label', big ? 'Shrink map' : 'Expand map');
     mini();
   },
+  photo: savePhoto,
+  exportCity: () => {
+    download(
+      new Blob([makeBackup(localStorage, city)], { type: 'application/json' }),
+      backupName(city),
+    );
+    notify('Backup downloaded');
+  },
+  importCity: importBackup,
+  confirmRestore: finishRestore,
+  cancelRestore: () => {
+    pendingRestore = null;
+    openPanel('cityMenu');
+  },
+  tourStart: startTour,
+  tourSkip: () => {
+    tour.skip(city);
+    renderTour();
+  },
+  tourEnd: () => {
+    tour.stop();
+    renderTour();
+    canvas.focus({ preventScroll: true });
+  },
+  tourFinish: () => actions.tourEnd?.(),
   clearTile: () => {
     build(0, [inspected]);
     closePanel();
@@ -1073,6 +1299,16 @@ byId('hud').addEventListener('click', (e: MouseEvent) => {
     footprintSize = Number(d.size);
     hidePreview();
     renderBrush();
+    return;
+  }
+  if (d.tour) {
+    tourActions[d.tour as TourAction]();
+    renderTour();
+    return;
+  }
+  if (d.save) {
+    const save = readSaves(localStorage).find((s) => String(s.at) === d.save);
+    if (save) askToRestore(save);
     return;
   }
   if (d.slot) {
@@ -1115,7 +1351,7 @@ byId('hud').addEventListener('click', (e: MouseEvent) => {
     }
     view.layers(d.advice);
     canvas.focus({ preventScroll: true });
-    notify((btn.textContent ?? '').replace('→', ''));
+    notify(btn.querySelector('span')?.textContent ?? '');
   } else if (d.open) toggle(d.open);
   else if ('group' in d) group(Number(d.group));
   else if ('speed' in d) setSpeed(Number(d.speed));
@@ -1166,9 +1402,10 @@ byId('hud').addEventListener('submit', (e: SubmitEvent) => {
       switchCity(atlas!.addRegion(byId<HTMLInputElement>('regionName').value)),
     );
   if (form.id === 'pilotRestart') return away.continueAfterRestart();
+  if (form.id !== 'rename') return;
   const name = byId<HTMLInputElement>('newName').value.trim();
   if (!name) {
-    notify('Enter a city name first.');
+    notify('Give your city a name first.');
     return;
   }
   if (away.active) {
@@ -1180,7 +1417,7 @@ byId('hud').addEventListener('submit', (e: SubmitEvent) => {
   dirty = true;
   update();
   closePanel();
-  save(true);
+  save();
 });
 byId('hud').addEventListener('input', (e: Event) => {
   const t = e.target;
@@ -1254,7 +1491,7 @@ function savePreferences(): void {
       }),
     );
   } catch {
-    notify('Preferences will last until you reload.');
+    notify('Your settings will last until you reload.');
   }
 }
 byId('radar').addEventListener('pointerdown', (e: PointerEvent) => {
@@ -1293,19 +1530,21 @@ function preview(i: number, x: number, y: number): void {
       isRoadType(activeTool) &&
       result.tiles.some((j) => isRoadType(city.type[j]) && city.type[j] !== activeTool);
     const rezone = isZone(activeTool) && result.tiles.some((j) => isZone(city.type[j]));
+    const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+    const name = TOOLS[activeTool].name;
     const label = result.cleared.length
-      ? `Clear ${result.cleared.length} · ${cash(result.cleared.length * 5)} + road · Total`
+      ? `Clears ${count(result.cleared.length, 'lot')}`
       : rezone
-        ? `Rezone ${result.tiles.length} lots`
+        ? `Rezone ${count(result.tiles.length, 'lot')}`
         : upgrading
-          ? `Upgrade to ${TOOLS[activeTool].name}`
+          ? `Upgrade to ${name.toLowerCase()}`
           : crossings
-            ? `Road over rail · ${crossings} crossing${crossings === 1 ? '' : 's'}`
+            ? count(crossings, 'rail crossing')
             : bridgeCount
-              ? `${TOOLS[activeTool].name} · ${bridgeCount} bridge tile${bridgeCount === 1 ? '' : 's'}`
-              : TOOLS[activeTool].name;
-    const finish = bridgeCount && bridgeStyle ? ` · ${BRIDGE_STYLES[bridgeStyle]}` : '';
-    el.textContent = result.error || `${label}${finish} · ${cash(result.cost)}`;
+              ? `${name} with bridge`
+              : name;
+    const finish = bridgeCount && bridgeStyle ? ` (${BRIDGE_STYLES[bridgeStyle]})` : '';
+    el.textContent = result.error || `${label}${finish}, ${cash(result.cost)}`;
     view.highlight(
       result.tiles.length ? result.tiles : ids,
       result.error ? 0xff4c39 : zoneColors[activeTool],
@@ -1355,7 +1594,16 @@ canvas.addEventListener('pointerdown', (e: PointerEvent) => {
       : e.button === 1 || e.shiftKey || tool === null || handActive
         ? 'pan'
         : 'build';
-  drag = { kind, x, y, x0: x, y0: y, moved: false, wasOpen, start: view.tile(x, y) };
+  drag = {
+    kind,
+    x,
+    y,
+    x0: x,
+    y0: y,
+    moved: false,
+    wasOpen,
+    start: view.tile(x, y),
+  };
   if (kind === 'build') preview(drag.start, x, y);
 });
 canvas.addEventListener('pointermove', (e: PointerEvent) => {
@@ -1409,7 +1657,7 @@ canvas.addEventListener('pointerleave', () => {
 });
 
 function keyDown(e: KeyboardEvent): void {
-  if (away.locked) return;
+  if (away.locked || welcoming) return;
   const k = e.key.toLowerCase();
   if (panel === 'bridgeStyles' && k === 'tab') {
     const buttons = [...byId('panel').querySelectorAll('button')];
@@ -1526,7 +1774,8 @@ document.addEventListener('visibilitychange', () => {
 let last = performance.now(),
   elapsed = 0,
   frame = 0,
-  lastSave = last;
+  lastSave = last,
+  lastMove = last;
 function loop(now: number): void {
   const delta = Math.max(0, Math.min(0.5, (now - last) / 1000));
   last = now;
@@ -1538,7 +1787,12 @@ function loop(now: number): void {
       (Number(held.has('s')) - Number(held.has('w'))) * amount,
     );
   }
-  if (!document.hidden && !away.locked && !['regions', 'preparing', 'centerPlan'].includes(panel)) {
+  if (
+    !document.hidden &&
+    !away.locked &&
+    !welcoming &&
+    !['regions', 'preparing', 'centerPlan'].includes(panel)
+  ) {
     if (away.active) away.refreshClock();
     progress += (delta * [0, 1, 4, 12][speed]) / 18;
     if (room.state) progress = Math.min(1, progress);
@@ -1549,7 +1803,9 @@ function loop(now: number): void {
     byId('progress').style.setProperty('--day', `${Math.floor(progress * 100)}%`);
     if (!view.reduced && speed) elapsed += delta * [0, 1, 1.7, 2.5][speed];
   }
-  if (dirty && now - lastSave > 8000) {
+  // Saving takes a moment, so wait until the player stops moving. Leaving always saves.
+  const busy = drag || pinch || held.size || now - lastMove < 600;
+  if (dirty && now - lastSave > (busy ? 30_000 : 8000)) {
     save(true);
     lastSave = now;
   }
@@ -1580,6 +1836,7 @@ function loop(now: number): void {
       mini();
       effects.update(view);
       mapKey = key;
+      lastMove = now;
     }
   }
   requestAnimationFrame(loop);
@@ -1612,4 +1869,5 @@ function openRegionLink(): boolean {
 window.addEventListener('hashchange', () => openRegionLink() || openBlueprint());
 if (away.active) away.resume();
 else if (room.code) openPanel('multiplayer');
+else if (!saved && !location.hash) welcome();
 else if (!openRegionLink()) openBlueprint();

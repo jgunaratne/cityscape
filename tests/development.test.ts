@@ -215,7 +215,7 @@ test('Cost preview quotes bridges, overpasses, site sizes, rezoning, and auto-cl
   city.money = 89; // Road (10) + 16*5 clear (80) = 90
   const qTooExpensive = city.quote(TILE.ROAD, [stadiumAnchor]);
   assert.equal(qTooExpensive.cost, 90);
-  assert.match(qTooExpensive.error, /Insufficient funds/);
+  assert.match(qTooExpensive.error, /You need \$/);
 });
 
 test('Funds protection and undo handle exact funds, deficits, auto-clear shortages, cap, and district reserves', () => {
@@ -226,7 +226,7 @@ test('Funds protection and undo handle exact funds, deficits, auto-clear shortag
   const t0 = idxAt(x, z);
   city.money = TOOLS[TILE.PARK].cost - 1;
   const revBeforeFail = city.revision;
-  assert.match(city.build(TILE.PARK, [t0]).error, /Insufficient funds/);
+  assert.match(city.build(TILE.PARK, [t0]).error, /You need \$/);
   assert.equal(city.type[t0], TILE.CLEAR);
   assert.equal(city.revision, revBeforeFail);
   assert.equal(city.undo(), false);
@@ -243,14 +243,14 @@ test('Funds protection and undo handle exact funds, deficits, auto-clear shortag
   assert.equal(city.build(TILE.STADIUM, stadiumAnchor, 4).error, '');
   city.money = 89;
   const failClear = city.build(TILE.ROAD, [stadiumAnchor]);
-  assert.match(failClear.error, /Insufficient funds/);
+  assert.match(failClear.error, /You need \$/);
   assert.equal(city.money, 89);
   assert.equal(city.type[stadiumAnchor], TILE.STADIUM);
   assert.equal(city.stats.civicCount, 1);
 
   // 3. Negative treasury blocks builds
   city.money = -25;
-  assert.match(city.build(TILE.ROAD, [t0]).error, /Insufficient funds/);
+  assert.match(city.build(TILE.ROAD, [t0]).error, /You need \$/);
   assert.equal(city.type[t0], TILE.CLEAR);
 
   // 4. Undo stack cap (MAX_UNDO = 50)
@@ -332,10 +332,10 @@ test('Up/down rezoning and mixed-use zoning rules, capacities, and blockers work
 
   // Same-type rezone and elevated-freeway-covered rezone are still rejected
   assert.equal(city.build(TILE.RES, [lot]).error, '');
-  assert.match(city.build(TILE.RES, [lot]).error, /occupied/);
+  assert.match(city.build(TILE.RES, [lot]).error, /already here/);
   assert.equal(city.build(TILE.ELEVATED_FREEWAY, [lot]).error, '');
   assert.equal(city.type[lot], TILE.CLEAR);
-  assert.match(city.build(TILE.MED_RES, [lot]).error, /occupied/);
+  assert.match(city.build(TILE.MED_RES, [lot]).error, /already here/);
   assert.equal(city.build(TILE.CLEAR, [lot]).error, ''); // clears elevated freeway
 
   // Down-zoning a mature DENSE_RES resets development and caps future population at single-family

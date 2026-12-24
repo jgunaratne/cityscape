@@ -90,10 +90,16 @@ import {
   GraduationCap,
   University,
   Waypoints,
+  Camera,
+  Download,
+  Upload,
+  History,
 } from 'lucide';
 import { art, mixedIcon } from './art.ts';
 import { N, terrainOf } from '../shared/world.ts';
 import { TOOLS, TILE, isZone, isRoadType } from '../shared/sim.ts';
+import { MILESTONES } from '../shared/catalog.ts';
+import type { EarlierSave } from '../session/saves.ts';
 import type { City } from '../shared/sim.ts';
 
 const icons = {
@@ -172,6 +178,10 @@ const icons = {
   GraduationCap,
   University,
   Waypoints,
+  Camera,
+  Download,
+  Upload,
+  History,
 };
 export type IconName = keyof typeof icons;
 
@@ -200,9 +210,9 @@ export const groups: number[] = [1, 2, 3, 4, 33, 5, 6, 8, 16, 0];
 export const labels: string[] = [
   'Bulldoze',
   'Roads',
-  'Residential',
-  'Commercial',
-  'Industrial',
+  'Homes',
+  'Shops',
+  'Industry',
   'Parks',
   'Utilities',
   '',
@@ -220,6 +230,9 @@ export const ranks: readonly (readonly [number, string])[] = [
   [150000, 'Metropolis'],
   [1000000, 'Megacity'],
 ];
+/** Months until the money runs out, or null when the city isn’t losing money. */
+export const monthsOfMoneyLeft = (city: City): number | null =>
+  city.stats.net < 0 ? Math.floor(Math.max(0, city.money) / -city.stats.net) : null;
 export const rank = (n: number): string =>
   ranks.findLast(([limit]) => n >= limit)?.[1] ?? 'Settlement';
 export const button = (id: string, svg: IconName, label: string, cls = ''): string =>
@@ -236,7 +249,7 @@ function speedButton(i: number): string {
     i < 2
       ? icon(i === 0 ? 'Pause' : 'Play', 18)
       : `<svg width="${i === 3 ? 26 : 21}" height="18" viewBox="0 0 ${i * 10 + 1} 16" fill="currentColor" aria-hidden="true">${[...Array(i)].map((_, k) => `<path d="M${k * 10} 2q0-2 2-1l8 6q1.4 1 0 2l-8 6q-2 1-2-1z"/>`).join('')}</svg>`;
-  const label = ['Pause', 'Play', 'Fast speed', 'Very fast speed'][i];
+  const label = ['Pause', 'Normal speed', 'Fast', 'Fastest'][i];
   return `<button title="${label}" aria-label="${label}" data-speed="${i}">${glyph}</button>`;
 }
 export function hud(): void {
@@ -244,11 +257,11 @@ export function hud(): void {
   if (favicon) favicon.href = 'data:image/svg+xml,' + encodeURIComponent(art('logo'));
   $('hud')!.innerHTML = `
     <header>
-      <button class="surface identity" data-open="cityMenu" title="Manage city"><span class="logo">${art('logo')}</span><span><b id="name"></b><small><i></i><span id="rank"></span></small></span>${icon('ChevronDown', 17)}</button>
-      <section aria-label="City statistics" class="surface stats">${stat(0, 'funds', '')}${stat(1, 'pop', 'Population')}${stat(2, 'happy', 'Happiness')}</section>
-      <div class="time-group"><section class="surface time" aria-label="Simulation controls"><button id="lightCycle" class="date"><span id="lightIcon"></span><span id="date"></span><i id="progress"></i></button><div class="speeds">${[0, 1, 2, 3].map(speedButton).join('')}</div></section>${button('settings', 'Settings', 'Game settings', 'surface')}</div>
+      <button class="surface identity" data-open="cityMenu" title="Your city"><span class="logo">${art('logo')}</span><span><b id="name"></b><small><i></i><span id="rank"></span></small></span>${icon('ChevronDown', 17)}</button>
+      <section aria-label="City statistics" class="surface stats">${stat(0, 'funds', '')}${stat(1, 'pop', 'Residents')}${stat(2, 'happy', 'Happiness')}</section>
+      <div class="time-group"><section class="surface time" aria-label="Simulation controls"><button id="lightCycle" class="date"><span id="lightIcon"></span><span id="date"></span><i id="progress"></i></button><div class="speeds">${[0, 1, 2, 3].map(speedButton).join('')}</div></section>${button('settings', 'Settings', 'Settings', 'surface')}</div>
     </header>
-    ${button('music', 'Music2', 'Play background music (M)', 'surface')}
+    ${button('music', 'Music2', 'Play music (M)', 'surface')}
     <nav class="surface modes" aria-label="Camera mode">${(
       [
         ['2D', 'Map', '2D'],
@@ -261,27 +274,40 @@ export function hud(): void {
           `<button data-mode="${mode}" aria-label="${mode === 'ISO' ? 'Isometric' : mode} view" title="${mode === 'ISO' ? 'Isometric' : mode} view">${icon(sym, 17)}${label}</button>`,
       )
       .join('')}</nav>
-    <nav class="surface left tools" aria-label="City tools">${button('budget', 'ChartNoAxesCombined', 'City overview and budget')}${button('layers', 'Layers3', 'Map layers')}${button('milestones', 'Trophy', 'City milestones')}<button id="network" class="icon" title="Multiplayer and AI builder" aria-label="Multiplayer and AI builder">${icon('UsersRound')}<span id="online" hidden></span></button>${button('help', 'CircleHelp', 'How to play')}</nav>
+    <nav class="surface left tools" aria-label="City tools">${button('budget', 'ChartNoAxesCombined', 'City overview')}${button('layers', 'Layers3', 'Map layers')}${button('milestones', 'Trophy', 'Milestones')}<button id="network" class="icon" title="Multiplayer and AI builder" aria-label="Multiplayer and AI builder">${icon('UsersRound')}<span id="online" hidden></span></button>${button('help', 'CircleHelp', 'How to play')}</nav>
     <button class="surface" id="grow" aria-label="Grow city with Nova" title="Grow city with Nova">${icon('Sparkles', 19)}<span>Grow city</span></button>
     <button id="nova" hidden class="surface" aria-label="Nova · AI Autopilot"><b>${icon('Sparkles', 16)} Nova</b><span id="novaActivity" aria-live="polite"></span><span id="novaTimer" role="timer" aria-live="off" hidden></span></button>
     <div id="novaCursor" hidden aria-hidden="true"><svg viewBox="0 0 22 25" width="22" height="25"><path d="M2 2L20 14L12 15L8 23Z" fill="#62e4ff" stroke="#122642" stroke-width="2" stroke-linejoin="round"/></svg><b>Nova</b></div>
-    <nav class="right tools" aria-label="Camera controls"><div class="surface">${button('hand', 'Hand', 'Pan map (P)')}${button('plus', 'Plus', 'Zoom in (+)')}${button('minus', 'Minus', 'Zoom out (−)')}</div><div class="surface">${button('rotL', 'RotateCcw', 'Rotate left (Q)')}${button('rotR', 'RotateCw', 'Rotate right (E)')}${button('home', 'Target', 'Center camera (H)')}</div></nav>
+    <nav class="right tools" aria-label="Camera controls"><div class="surface">${button('hand', 'Hand', 'Move map (P)')}${button('plus', 'Plus', 'Zoom in (+)')}${button('minus', 'Minus', 'Zoom out (−)')}</div><div class="surface">${button('rotL', 'RotateCcw', 'Rotate left (Q)')}${button('rotR', 'RotateCw', 'Rotate right (E)')}${button('home', 'Target', 'Center camera (H)')}</div></nav>
     <section class="surface mini" id="mini" aria-label="Navigation map"><canvas id="radar" tabindex="0" aria-label="Mini map. Click to travel, or use the arrow keys to pan."></canvas>${button('enlarge', 'Maximize2', 'Expand map')}<button id="atlasOpen">${icon('Map', 16)} Regions</button><span class="north">N<svg viewBox="0 0 20 25" aria-hidden="true"><path d="M10 0 1 24l9-5z" fill="white"/><path d="M10 0v19l9 5z" fill="#ff705e"/></svg></span></section>
     <nav class="surface dock" aria-label="Construction">${groups.map((k, i) => `<button data-group="${k}" title="${labels[k]} (${(i + 1) % 10})"><span>${k === 33 ? mixedIcon() : art(k)}</span>${labels[k]}</button>`).join('')}</nav>
-    <button class="surface demand" id="demand" title="View zone demand"><b>Zone demand</b>${['R', 'C', 'I'].map((letter, i) => `<span class="meter m${i}">${letter}<span class="track"><i id="d${i}"></i></span></span>`).join('')}</button>
-    <div class="surface" id="metroKey" hidden><b>Underground</b><span>Violet: subway · Cyan: rail · Coral: elevated · Gold: portal</span><button id="exitMetro">Surface ↑</button></div>
+    <button class="surface demand" id="demand" title="What your city needs"><b>City needs</b>${['Homes', 'Shops', 'Industry'].map((letter, i) => `<span class="meter m${i}"><span>${letter}</span><span class="track"><i id="d${i}"></i></span></span>`).join('')}</button>
+    <div class="surface" id="metroKey" hidden><b>Underground</b>${legend([
+      ['#aa55ff', 'Subway'],
+      ['#42c4ff', 'Rail'],
+      ['#ff9674', 'Elevated'],
+      ['#ffbd2e', 'Portal'],
+    ])}<button id="exitMetro">Surface ↑</button></div>
     <aside class="surface" id="panel" hidden></aside>
     <section id="brush" class="surface" hidden aria-label="Active tool"></section>
+    <section id="tour" class="surface" aria-label="Tour" hidden></section>
     <output id="note" hidden></output><div id="preview" hidden></div>
   `;
 }
 
+/** One titled group of related facts or controls. */
+const card = (title: string, body: string, cls = ''): string =>
+  `<section class="group">${title ? `<h3>${title}</h3>` : ''}<div class="card ${cls}">${body}</div></section>`;
+export const legend = (items: readonly (readonly [string, string])[]): string =>
+  `<ul class="legend">${items.map(([color, name]) => `<li><i style="background:${color}"></i>${name}</li>`).join('')}</ul>`;
+const action = (id: string, glyph: IconName, title: string, text = ''): string =>
+  `<button class="row" id="${id}">${icon(glyph, 18)}<span>${title}${text ? `<small>${text}</small>` : ''}</span></button>`;
 const line = (a: string, b: string): string =>
   `<div class="line"><span>${a}</span><b>${b}</b></div>`;
-const choose = (key: string, title: string, text = ''): string =>
-  `<button class="row" data-open="${key}"><span>${title}${text ? `<small>${text}</small>` : ''}</span>${icon('ChevronRight', 16)}</button>`;
+const choose = (key: string, title: string, text = '', glyph?: IconName): string =>
+  `<button class="row" data-open="${key}">${glyph ? icon(glyph, 18) : ''}<span>${title}${text ? `<small>${text}</small>` : ''}</span>${icon('ChevronRight', 16)}</button>`;
 const bar = (v: number, max: number): string =>
-  `<div class="track"><i style="width:${Math.min(100, (100 * v) / Math.max(1, max))}%;background:${v > max ? '#ff745e' : '#69d8ff'}"></i></div>`;
+  `<div class="track"><i style="width:${Math.min(100, (100 * v) / Math.max(1, max))}%;background:${v > max ? '#ff705e' : '#69d8ff'}"></i></div>`;
 export function panelMarkup(
   key: string,
   city: City,
@@ -293,129 +319,227 @@ export function panelMarkup(
   switch (key) {
     case 'cityMenu':
       return [
-        'Manage city',
+        'Your city',
         `
-      ${choose('regions', 'Regions', 'Visit four cities · Connect road and rail')}
-      <form id="rename"><label for="newName">City name</label><div class="inline"><input maxlength="22" id="newName" required>${button('apply', 'Check', 'Rename city')}</div></form>
-      ${line('Current rank', rank(city.peak))}
-      <button id="save" class="primary">${icon('Save', 17)} Save city</button>
-      <p>${saved ? 'Autosave is on. Your last city loads when you return.' : 'Saves are stored in this browser.'}</p>
-      ${choose('milestones', 'City milestones')}${choose('newCity', 'Start a new city')}`,
+      <form id="rename">${card(
+        'Name',
+        `<label class="sr" for="newName">City name</label><input maxlength="22" id="newName" required>${line('Size', rank(city.peak))}${line('Residents', fmt(s.pop))}`,
+      )}
+      <button id="save" class="primary">Save</button></form>
+      <p class="center">${saved ? 'Your city saves as you play.' : 'Your city saves in this browser as you play.'}</p>
+      ${card(
+        'Photos and backups',
+        action('photo', 'Camera', 'Save a photo') +
+          action('exportCity', 'Download', 'Download a backup') +
+          action('importCity', 'Upload', 'Open a backup', 'Works with the iPhone and iPad app') +
+          choose('saves', 'Restore an earlier save', '', 'History'),
+        'menu',
+      )}
+      ${card(
+        '',
+        choose('regions', 'Regions', 'Visit other cities and connect them') +
+          choose('milestones', 'Milestones') +
+          choose('newCity', 'Start a new city'),
+        'menu',
+      )}`,
       ];
     case 'newCity':
       return [
         'New city',
-        `<p>Start a new region. Your current city will stay in its own region.</p>
-      ${choose('regions', 'Play an example city', 'New York, San Francisco, Seattle or Los Angeles')}<button class="row" id="starter">${icon('Building2')} Port Azure · Starter city</button>
-      <button class="row" id="empty">${icon('Trees')} Empty river valley</button>${choose('cityMenu', 'Cancel')}`,
+        `<p>Your current city stays in its own region.</p>
+      ${card(
+        '',
+        action('starter', 'Building2', 'Port Azure', 'A small town, ready to grow') +
+          action('empty', 'Trees', 'Empty coast', 'Build everything yourself') +
+          choose(
+            'regions',
+            'Example city',
+            'New York, San Francisco, Seattle or Los Angeles',
+            'Map',
+          ),
+        'menu',
+      )}`,
       ];
     case 'sharedMenu':
       return [
         'Shared city',
-        `<p>Shared cities live on the server. To rename or reset this city, first save it as your solo city.</p>${choose('multiplayer', 'Players and room controls')}`,
+        `<p>To rename or replace this city, save it as your own city first.</p>${card('', choose('multiplayer', 'Players and room'), 'menu')}`,
       ];
-    case 'settings':
+    case 'settings': {
+      const options = (items: readonly (readonly [string, string])[], current: string): string =>
+        items
+          .map(
+            ([value, name]) =>
+              `<option value="${value}" ${value === current ? 'selected' : ''}>${name}</option>`,
+          )
+          .join('');
       return [
         'Settings',
         `
-      <button class="row away-link" data-open="away">${icon('Sparkles', 18)}<span>AI Autopilot<small id="pilotSubtitle">Play alongside Nova</small></span><b id="awayLabel" aria-live="off"></b></button>
-      <div class="soundtrack"><div class="line"><b>Soundtrack</b><small>Lyria · ${score.length} tracks</small></div>
-        <div class="audio-controls">${button('scorePlay', 'Play', 'Play music')}<span id="trackName" aria-live="polite"></span>${button('nextTrack', 'SkipForward', 'Next track')}</div>
-        <div class="audio-controls">${button('scoreMute', 'Volume2', 'Mute music')}<input type="range" id="musicVolume" aria-label="Music volume" min="0" max="100" step="1"><span id="musicPercent"></span></div>
-      </div>
-      <label for="effectsVolume">Sound effects</label><input type="range" min="0" max="100" id="effectsVolume">
-      <label class="line">Harbor ambience <input type="checkbox" id="harbor"></label>
-      <label for="lighting">Lighting</label><select id="lighting">${[
-        ['day', 'Daylight'],
-        ['sunset', 'Golden hour'],
-        ['night', 'Night'],
-      ]
-        .map(
-          ([value, name]) =>
-            `<option value="${value}" ${value === view.lighting ? 'selected' : ''}>${name}</option>`,
-        )
-        .join('')}</select>
-      <label for="quality">Graphics quality</label><select id="quality">${[
-        ['auto', 'Balanced'],
-        ['high', 'High detail'],
-        ['low', 'Performance'],
-      ]
-        .map(
-          ([v, label]) =>
-            `<option value="${v}" ${view.detail === v ? 'selected' : ''}>${label}</option>`,
-        )
-        .join('')}</select>
-      <label class="line">Tilt-shift blur <input type="checkbox" id="blur" ${view.doBlur ? 'checked' : ''} ${view.detail === 'low' ? 'disabled' : ''}></label>
-      <label class="line">Reduce motion <input id="motion" type="checkbox" ${view.reduced ? 'checked' : ''}></label>
-      <p>Performance mode lowers resolution and turns off textures and blur. Reduced motion stops decorative animations.</p>
-      ${view.mode === '3D' ? `<div class="line">Camera tilt <div class="inline">${button('upTilt', 'ChevronsUp', 'Tilt up')}${button('downTilt', 'ChevronsDown', 'Tilt down')}</div></div>` : ''}
-      <label class="line">Keyboard shortcuts <input id="shortcuts" type="checkbox" ${view.shortcuts ? 'checked' : ''}></label>
-      ${choose('growth', 'Grow city with Nova')}${choose('multiplayer', 'Multiplayer and AI')}${choose('layers', 'Map layers')}${choose('regions', 'Regions')}${choose('cityMenu', 'Manage city', 'Rename, save or start over')}${choose('help', 'How to play')}`,
+      ${card(
+        'Sound',
+        `<div class="audio-controls">${button('scorePlay', 'Play', 'Play music')}<span id="trackName" aria-live="polite"></span>${button('nextTrack', 'SkipForward', 'Next song')}</div>
+        <div class="line"><label for="musicVolume">Music</label><span id="musicPercent"></span></div>
+        <div class="audio-controls"><input type="range" id="musicVolume" min="0" max="100" step="1">${button('scoreMute', 'Volume2', 'Mute music')}</div>
+        <div class="line"><label for="effectsVolume">Sound effects</label></div><input type="range" min="0" max="100" id="effectsVolume">
+        <label class="line">Harbor sounds <input type="checkbox" id="harbor"></label>`,
+      )}
+      ${card(
+        'Display',
+        `<div class="line"><label for="lighting">Time of day</label><select id="lighting">${options(
+          [
+            ['day', 'Day'],
+            ['sunset', 'Sunset'],
+            ['night', 'Night'],
+          ],
+          view.lighting,
+        )}</select></div>
+        <div class="line"><label for="quality">Graphics</label><select id="quality">${options(
+          [
+            ['auto', 'Balanced'],
+            ['high', 'High detail'],
+            ['low', 'Faster'],
+          ],
+          view.detail,
+        )}</select></div>
+        <label class="line">Tilt-shift blur <input type="checkbox" id="blur" ${view.doBlur ? 'checked' : ''} ${view.detail === 'low' ? 'disabled' : ''}></label>
+        <label class="line"><span>Reduce motion<small>Stops moving water, traffic and sky</small></span><input id="motion" type="checkbox" ${view.reduced ? 'checked' : ''}></label>
+        ${view.mode === '3D' ? `<div class="line">Camera tilt <span class="inline">${button('upTilt', 'ChevronsUp', 'Tilt up')}${button('downTilt', 'ChevronsDown', 'Tilt down')}</span></div>` : ''}`,
+      )}
+      ${card('Controls', `<label class="line">Keyboard shortcuts <input id="shortcuts" type="checkbox" ${view.shortcuts ? 'checked' : ''}></label>`, 'keys')}
+      ${card(
+        'Play with others',
+        `<button class="row away-link" data-open="away">${icon('Sparkles', 18)}<span>AI Autopilot<small id="pilotSubtitle">Play alongside Nova</small></span><b id="awayLabel" aria-live="off"></b></button>` +
+          choose('growth', 'Grow city with Nova') +
+          choose('multiplayer', 'Multiplayer'),
+        'menu',
+      )}
+      ${card('', choose('cityMenu', 'City and backups') + choose('help', 'How to play'), 'menu')}`,
       ];
+    }
     case 'funding':
-      return ['Service funding', policyPanel()];
+      return ['City overview', policyPanel()];
     case 'trends':
-      return ['City trends', trendsPanel()];
+      return ['City overview', trendsPanel()];
     case 'budget':
       return [
         'City overview',
         `
       ${reportNav('budget')}<div id="accounts">${accounts(city)}</div>
-      <label class="line" for="tax">Tax rate <b id="rate">${city.tax}%</b></label>
+      ${card(
+        'Taxes',
+        `<label class="line" for="tax">Tax rate <b id="rate">${city.tax}%</b></label>
       <input id="tax" type="range" min="0" max="20" value="${city.tax}">
-      <p>Higher taxes raise income but lower happiness and demand.</p>
+      <p>Higher taxes bring in more money but slow growth.</p>`,
+      )}
       <div id="supply">${supply(city)}</div>
-      ${choose('demandInfo', 'Zone demand')}`,
+      ${card('', choose('demandInfo', 'What your city needs', 'Demand for homes, shops and industry'), 'menu')}`,
       ];
     case 'demandInfo':
       return [
-        'Zone demand',
-        `<p>High demand means new lots of that type will grow faster.</p>${s.demand.map((v, i) => `<div class="m${i}">${line(labels[i + 2], v + '%')}<div class="track"><i style="width:${v}%"></i></div></div>`).join('')}
-      <p>Build homes for workers, shops for customers and industry for jobs. Keep factories away from homes, or add parks to reduce smog.</p>${choose('budget', 'City overview')}`,
+        'City needs',
+        `<p>Zone more of whatever is highest. It will fill in fastest.</p>${card(
+          '',
+          s.demand
+            .map(
+              (v, i) =>
+                `<div class="m${i}">${line(labels[i + 2], v + '%')}<div class="track"><i style="width:${v}%"></i></div><small>${['Places for workers to live', 'Services and jobs', 'Jobs, but some smog'][i]}</small></div>`,
+            )
+            .join(''),
+          'spaced',
+        )}
+      <p>Keep industry away from homes. Parks help clear smog.</p>`,
       ];
     case 'layers': {
       const activeLayer = view.layer || '';
       return [
         'Map layers',
-        `<p>Use the 2D view to see each lot clearly.</p>${layerKey(activeLayer)}<div class="layer-grid">${[
-          ['', 'Natural'],
-          ['traffic', 'Traffic'],
-          ['zones', 'Zones'],
-          ['access', 'Road access'],
-          ['water', 'Water and pipes'],
-          ['transit', 'Transit and subways'],
-          ['underground', 'Underground'],
-          ...Object.entries(civicLayers),
-        ]
-          .map(
-            ([v, l]) =>
-              `<button class="row" data-layer="${v}" aria-pressed="${view.layer === v || (!v && !view.layer)}">${l}${activeLayer === v ? icon('Check', 17) : ''}</button>`,
-          )
-          .join('')}
-      </div><p>${Object.hasOwn(civicLayers, activeLayer) ? '' : activeLayer === 'traffic' ? 'Green: under 25% · Yellow: 25–44% · Orange: 45–69% · Red: 70%+. Click a road to inspect peak-hour trips.' : activeLayer === 'transit' ? 'Cyan: bus stops · Orange: rail · Violet: subway · White: stations' : activeLayer === 'zones' ? 'Green: homes · Blue: commerce · Yellow: industry · Purple: mixed use' : activeLayer === 'water' ? 'Cyan: towers & pumps · Blue: pressurized pipes · Amber: dry pipes · Aqua: hydrated (6-tile reach) · Red: unpiped zones' : activeLayer === 'access' ? 'Green: within two lots of a road. Red: too far away.' : 'See the landscape without overlays.'}</p>
-      ${choose('centerPlan', 'Plan downtown density', 'Preview high, medium and low bands')}<h3>Explore this city</h3><div id="places">${(geographies[city.terrainId]?.places.map((p) => p[0]) ?? ['Port Azure', 'North Ridge', 'Pine Lake', 'South Coast']).map((name, i) => `<button class="row" data-place="${i}">${i === 0 ? 'City center' : name}</button>`).join('')}</div>`,
+        `${mapKey(activeLayer) || layerKey(activeLayer) || '<p>Color the map to see how your city is doing.</p>'}${layerGrid(
+          'Map',
+          [
+            ['', 'None'],
+            ['zones', 'Zones'],
+            ['access', 'Road access'],
+            ['traffic', 'Traffic'],
+            ['transit', 'Transit'],
+            ['underground', 'Underground'],
+            ['water', 'Water'],
+          ],
+          activeLayer,
+        )}${layerGrid('Neighborhoods', Object.entries(civicLayers), activeLayer)}
+      ${card('', choose('centerPlan', 'Plan downtown density', 'Preview high, medium and low areas'), 'menu')}
+      <section class="group"><h3>Go to</h3><div id="places">${(geographies[city.terrainId]?.places.map((p) => p[0]) ?? ['Port Azure', 'North Ridge', 'Pine Lake', 'South Coast']).map((name, i) => `<button class="row" data-place="${i}">${i === 0 ? 'City center' : name}</button>`).join('')}</div></section>`,
       ];
     }
-    case 'milestones':
+    case 'milestones': {
+      const next = MILESTONES.find((m) => city.peak < m.pop);
       return [
-        'City milestones',
-        `${line('Peak population', fmt(city.peak))}
-      ${ranks
-        .slice(1)
-        .map(([goal, name]) => {
-          const ready = city.peak >= goal;
-          return `<div class="row milestone ${ready ? 'won' : ''}">${icon(ready ? 'Check' : 'Lock', 16)}<span>${name}<small>${TOOLS.find((t) => t.unlock === goal)?.name || 'City rank'}</small></span><b>${fmt(goal)}</b></div>`;
-        })
-        .join('')}`,
+        'Milestones',
+        `<p>${next ? 'Grow your population to earn money and unlock landmarks.' : 'You’ve reached every milestone.'}</p>${MILESTONES.map(
+          (m) => {
+            const won = city.peak >= m.pop;
+            return `<div class="card milestone ${won ? 'won' : m === next ? 'next' : ''}">${icon(won ? 'Check' : m === next ? 'Target' : 'Lock', 18)}<span><b>${fmt(m.pop)} residents</b><small>${cash(m.grant)} and the ${TOOLS[m.unlocks].name.toLowerCase()}</small>${m === next ? `<div class="track"><i style="width:${Math.min(100, (100 * city.peak) / m.pop)}%"></i></div><small>${fmt(m.pop - city.peak)} to go</small>` : ''}</span></div>`;
+          },
+        ).join('')}`,
       ];
+    }
     case 'help':
       return [
         'How to play',
-        `
-      <h3>Explore the region</h3><p>Press R to visit neighboring cities or start your own. Connect them by road or rail to share jobs and freight. Only your current city advances.</p><h3>Build a neighborhood</h3><p>Choose Roads and drag a street, then drag out green homes, blue shops or yellow factories. Select Low, Medium or High density. Purple mixed-use lots combine homes and shops. New zones start empty. With a road within two tiles, power and water, buildings open in 2–4 game months. Click a lot to check progress. Choose Bridge in Roads or Transit to pick a style. Drag straight across water to build a span, or trace an existing bridge with the same tool to change its style for free. Build stations on land. Adjacent high-density lots of the same type can share a taller skyscraper once they mature. Draw over roads to upgrade them. Roads clear buildings in their path, including the entire site of a large building. Check the red preview before releasing. Cross rail with a road in either order to add a $60 overpass. Continue a standard street with an avenue or freeway to taper the lanes. Choose Curve (C) to bend a drag and Flip (F) to reverse it.</p>
-      <h3>Manage city services</h3><p>Open City overview. Funding changes how far schools, hospitals, fire and police stations and parks reach. Trends shows the past two years. Click an advisor tip to find the affected neighborhood.</p><h3>Keep your city growing</h3><p>Use Utilities to keep power and water above your population. Add parks, balance jobs with homes and unlock services and high-rises at population milestones.</p>
-      <h3>Transit</h3><p>Connect two bus stops by road or two stations by rail. Put one stop near homes and the other near jobs to reduce car trips. Draw High speed over existing tracks to upgrade them. End Elevated in line with a surface track to add a ramp. Select Subway for the underground map (U). Start a tunnel on the last surface track, or use Portal where a tunnel crosses a track.</p><h3>Services</h3><p>Choose Education, Civic, Attractions or Transport. Pick a size before placing a campus. For beaches, open Parks.</p><h3>Explore</h3><p>Choose the hand tool (P) to pan faster without placing anything. Press it again to restore the previous tool. Scroll or pinch to zoom. Right-drag to orbit in 3D. Click any lot with no tool selected to inspect it.</p>
-      ${line('Build tools', '1 – 9, 0')}${line('Cancel / undo', 'Esc / Ctrl Z')}${line('Pan / rotate', 'WASD / Q E')}${line('Select / build', 'Arrows / Enter')}${line('Zoom / center', '+ − / H')}${line('Pause or play', 'Space')}${line('Regions', 'R')}${line('Underground map', 'U')}${line('Play or pause music', 'M')}`,
+        `<button id="tourStart" class="primary">Take the tour</button>
+      ${tips('Build a neighborhood', [
+        'Choose Roads, then drag to lay a street.',
+        'Drag homes, shops or industry beside it. Zones must be within two tiles of a road.',
+        'Add power and water. Buildings open in 2–4 months.',
+        'Select any lot to see how it’s doing.',
+      ])}
+      ${tips('Keep it growing', [
+        'Keep power and water above your population.',
+        'Balance homes with jobs.',
+        'Parks, schools and safety services make people happier.',
+        'Set service budgets in City overview, under Funding.',
+        'Reach milestones to earn money and unlock landmarks.',
+      ])}
+      ${tips('Roads and bridges', [
+        'Draw a bigger road over an old one to upgrade it.',
+        'Drag straight across water to build a bridge.',
+        'Use the road options to add a curve or change the bridge style.',
+        'Roads clear any buildings in their way. Check the red preview before you let go.',
+      ])}
+      ${tips('Transit', [
+        'Put one stop near homes and another near jobs.',
+        'Link bus stops by road and train stations by track.',
+        'Choose Subway to build underground.',
+        'Use a portal to join a subway to a surface line.',
+      ])}
+      ${tips('Explore the region', [
+        'Open Regions to visit other cities or start your own.',
+        'Connect cities by road or rail to share jobs and freight.',
+      ])}
+      ${tips('Move around', [
+        'Drag to move. Scroll or pinch to zoom.',
+        'Use the turn buttons, or right-drag with a mouse in 3D.',
+        'While building, use the hand button to move the map.',
+      ])}
+      <details class="card keys"><summary>Keyboard shortcuts</summary>${[
+        ['Build tools', '1–9, 0'],
+        ['Cancel', 'Esc'],
+        ['Undo', 'Ctrl Z'],
+        ['Move', 'W A S D'],
+        ['Turn', 'Q, E'],
+        ['Choose a tile', 'Arrow keys'],
+        ['Build', 'Enter'],
+        ['Zoom', '+, −'],
+        ['Center', 'H'],
+        ['Pause or play', 'Space'],
+        ['Curve a road', 'C'],
+        ['Regions', 'R'],
+        ['Underground', 'U'],
+        ['Time of day', 'L'],
+        ['Music', 'M'],
+      ]
+        .map(([name, key]) => line(name, key))
+        .join('')}</details>`,
       ];
     case 'inspect': {
       const id = city.type[tile],
@@ -431,13 +555,33 @@ export function panelMarkup(
           ? city.upperBridgeStyle[tile]
           : city.bridgeStyle[tile];
       const building = tower
-        ? `${line('Tower footprint', `${tower.width} × ${tower.depth} · ${lots.length} tiles`)}<p>Totals include the entire tower. Clearing one lot leaves the others zoned.</p>`
+        ? line('Tower size', `${tower.width} × ${tower.depth} lots`)
         : bridge
           ? line('Bridge style', BRIDGE_STYLES[bridge])
           : '';
       const extras = [city.viaduct[tile], city.over[tile], city.bus[tile], city.under[tile]].filter(
         Boolean,
       );
+      const road = isRoadType(id);
+      const waiting = isZone(id) && !city.level[tile] && !!city.constructionBlocker(tile);
+      const facts = [
+        cap && line('Residents', fmt(cap)),
+        jobs && line('Jobs', fmt(jobs)),
+        building,
+        road && line('Traffic', city.traffic[tile] + '% full'),
+        city.over[tile] && line('Elevated traffic', city.elevatedTraffic[tile] + '% full'),
+        (road || city.over[tile]) && line('Trips at rush hour', fmt(Math.round(city.trips[tile]))),
+        (cap || jobs) && line('Nearby traffic', city.localTraffic[tile] + '% full'),
+        id > 1 &&
+          id !== TILE.RAIL &&
+          !road &&
+          line('Road access', city.access[tile] ? 'Yes' : 'Too far from a road'),
+        size > 1 && line('Size', `${size} × ${size}`),
+        ...extras.map((t) => line('Also here', TOOLS[t].name)),
+        city.crossing[tile] && '<p>Bulldoze once to remove the road and keep the track.</p>',
+      ]
+        .filter(Boolean)
+        .join('');
       return [
         city.viaduct[tile] === 18
           ? 'Elevated train station'
@@ -462,65 +606,160 @@ export function panelMarkup(
                         : id
                           ? TOOLS[id].name
                           : terrainOf(city).terrainName(x, z),
-        `${line('Location', `${x + 1}, ${z + 1}`)}${building}${isRoadType(id) || city.over[tile] ? line('Estimated peak trips', fmt(Math.round(city.trips[tile]))) : ''}${isRoadType(id) ? line('Road congestion', city.traffic[tile] + '%') : ''}${city.over[tile] ? line('Elevated congestion', city.elevatedTraffic[tile] + '%') : ''}${cap || jobs ? line('Local congestion', city.localTraffic[tile] + '%') : ''}${size > 1 ? line('Footprint', `${size} × ${size}`) : ''}${cap ? line('Residents', fmt(cap)) : ''}${jobs ? line('Jobs', fmt(jobs)) : ''}${city.crossing[tile] ? '<p>Road overpass with rail below. Bulldoze once to remove the road deck and leave the track.</p>' : ''}${id ? `<p>${siteDescription(TOOLS[id], size)}</p>` : ''}${id > 1 && id !== TILE.RAIL ? line('Road access', city.access[tile] ? 'Connected' : 'Out of reach') : ''}${isZone(id) ? `<p class="lot-status" id="lotStatus" role="status">${city.zoneStatus(tile)}</p>${!city.level[tile] && city.constructionBlocker(tile) ? '<button data-open="growth" class="row">Resolve growth →</button>' : ''}` : ''}
-      ${zoneScores(city, tile)}${extras.map((t) => line('Network', TOOLS[t].name)).join('')}${id || extras.length ? `<button id="clearTile" class="row">Bulldoze ${size > 1 ? 'entire site' : 'this lot'} · ${cash(5 * size * size)}</button>` : `<p>Choose a tool below to build here.</p>`}`,
+        `${
+          isZone(id)
+            ? `<p class="lot-status ${waiting ? 'waiting' : ''}" id="lotStatus" role="status">${city.zoneStatus(tile)}</p>${waiting ? card('', choose('growth', 'Resolve growth'), 'menu') : ''}`
+            : id
+              ? `<p>${siteDescription(TOOLS[id], size)}</p>`
+              : ''
+        }${facts ? card('', facts) : ''}
+      ${zoneScores(city, tile)}${id || extras.length ? `<button id="clearTile" class="secondary danger">Bulldoze ${size > 1 ? 'site' : 'lot'} for ${cash(5 * size * size)}</button>` : `<p>Nothing here yet. Choose a tool below to build.</p>`}`,
       ];
     }
     case 'services':
       return [
         'Services',
-        `<p>Grow your city to unlock more services.</p>${[8, 9].map((k) => toolOption(city, k)).join('')}${choose('milestones', 'See all milestones')}`,
+        `<p>Grow your city to unlock more services.</p>${[8, 9].map((k) => toolOption(city, k)).join('')}${card('', choose('milestones', 'See milestones'), 'menu')}`,
       ];
     default:
       return ['', ''];
   }
 }
+// These match the overlay colors in `View.layers`.
+const mapKeys: Record<string, readonly (readonly [string, string])[]> = {
+  traffic: [
+    ['#39ec9a', 'Clear'],
+    ['#ffde46', 'Busy'],
+    ['#ff8e26', 'Heavy'],
+    ['#f0333f', 'Jammed'],
+  ],
+  transit: [
+    ['#23dcff', 'Bus stop'],
+    ['#ffb230', 'Rail'],
+    ['#ffffff', 'Train station'],
+    ['#ba70ff', 'Subway'],
+    ['#ff96fb', 'Subway station'],
+  ],
+  zones: [
+    ['#44e788', 'Homes'],
+    ['#39aaff', 'Shops'],
+    ['#ffc443', 'Industry'],
+    ['#c9b4d6', 'Mixed use'],
+  ],
+  water: [
+    ['#00f5ff', 'Towers and pumps'],
+    ['#0066ff', 'Working pipes'],
+    ['#ffa62b', 'Dry pipes'],
+    ['#4dd6ff', 'Has water'],
+    ['#ff5a45', 'No water'],
+  ],
+  access: [
+    ['#5ce584', 'Near a road'],
+    ['#ff4932', 'Too far away'],
+  ],
+};
+const mapKey = (layer: string): string =>
+  mapKeys[layer] ? card('What the colors mean', legend(mapKeys[layer])) : '';
+const layerGrid = (
+  title: string,
+  layers: readonly (readonly [string, string])[],
+  active: string,
+): string =>
+  `<section class="group"><h3>${title}</h3><div class="layer-grid">${layers
+    .map(
+      ([key, name]) =>
+        `<button class="row" data-layer="${key}" aria-pressed="${active === key}">${name}${active === key ? icon('Check', 16) : ''}</button>`,
+    )
+    .join('')}</div></section>`;
+const tips = (title: string, items: readonly string[]): string =>
+  card(title, `<ul class="tips">${items.map((tip) => `<li>${tip}</li>`).join('')}</ul>`);
+export function savesPanel(saves: readonly EarlierSave[]): [string, string] {
+  // City names come from files and storage, so they are added as text later.
+  const row = (save: EarlierSave): string => {
+    const when = new Date(save.at).toLocaleString('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    return `<button class="row" data-save="${save.at}">${icon('History', 18)}<span><b data-save-name="${save.at}"></b><small>${when}, ${fmt(save.pop)} residents</small></span></button>`;
+  };
+  const replaced = saves.filter((s) => s.replaced),
+    rolling = saves.filter((s) => !s.replaced);
+  return [
+    'Earlier saves',
+    `${replaced.length ? card('Before your last restore', replaced.map(row).join(''), 'menu') : ''}${
+      rolling.length
+        ? card('Recent', rolling.map(row).join(''), 'menu')
+        : '<p>No earlier saves yet. They appear as you play.</p>'
+    }<p>Saves are kept in this browser. Download a backup to keep a copy somewhere else.</p>`,
+  ];
+}
+export function restorePanel(save: EarlierSave): [string, string] {
+  return [
+    'Replace your city?',
+    `<p><b id="restoreName"></b> has ${fmt(save.pop)} residents. It will replace your current city${save.regions === null ? '' : ' and regions'}. We’ll keep a copy in Earlier saves.</p>
+    <button id="confirmRestore" class="primary">Replace city</button><button id="cancelRestore" class="secondary">Cancel</button>`,
+  ];
+}
 export function accounts(city: City): string {
   const s = city.stats;
-  return (
-    line('Treasury', cash(city.money)) +
-    line('Tax income', cash(s.income - s.regional.revenue)) +
-    (s.regional.links.length ? line('Regional income', cash(s.regional.revenue)) : '') +
-    line('Upkeep', cash(s.expenses - s.debtPayment)) +
-    (s.debtPayment ? line('Bond payment', cash(s.debtPayment)) : '') +
-    line('Monthly balance', net(s.net))
+  const left = monthsOfMoneyLeft(city);
+  const warning =
+    city.money <= 0
+      ? 'You’re out of money. Raise taxes to start building again.'
+      : left === null || left > 12
+        ? ''
+        : left === 0
+          ? 'Your money runs out next month. Raise taxes or add more homes and shops.'
+          : `At this rate, your money lasts ${left} more month${left === 1 ? '' : 's'}. Raise taxes or add more homes and shops.`;
+  return card(
+    'Money',
+    line('Funds', cash(city.money)) +
+      line('Income', `${cash(s.income - s.regional.revenue)} a month`) +
+      (s.regional.links.length
+        ? line('From other cities', `${cash(s.regional.revenue)} a month`)
+        : '') +
+      line('Running costs', `${cash(s.expenses - s.debtPayment)} a month`) +
+      (s.debtPayment ? line('Loan payment', `${cash(s.debtPayment)} a month`) : '') +
+      `<div class="line total ${s.net < 0 ? 'loss' : ''}"><span>${s.net < 0 ? 'Losing' : 'Saving'}</span><b>${cash(Math.abs(s.net))} a month</b></div>` +
+      (warning && `<p class="warning">${warning}</p>`),
   );
 }
 export function supply(city: City): string {
   const s = city.stats;
+  const usage = (name: string, max: number, fix: string): string =>
+    line(name, `${fmt(s.pop)} of ${fmt(max)} used`) +
+    bar(s.pop, max) +
+    (s.pop > max ? `<p class="warning">${fix}</p>` : '');
   return (
-    line(
-      'Schools · High schools · Universities',
-      `${s.schools} · ${s.highSchools} · ${s.universities}`,
+    card(
+      'Power and water',
+      usage('Power', s.power, 'Add a wind turbine to keep growing.') +
+        usage('Water', s.water, 'Add a water tower to keep growing.') +
+        (Math.min(s.power, s.water) < s.pop
+          ? '<button data-open="growth" class="secondary">Resolve growth</button>'
+          : ''),
     ) +
-    line('Seaports · Airports · Yards', `${s.seaports} · ${s.airports} · ${s.shippingYards}`) +
-    (s.regional.links.length
-      ? `<h3>Intercity travel</h3>${line('Arriving · departing', `${fmt(s.regional.inbound)} · ${fmt(s.regional.outbound)}`)}${line('Rail passengers', fmt(s.regional.rail))}${line('Freight units', fmt(s.regional.freight))}${line('Route upkeep', cash(s.regional.upkeep))}`
-      : '') +
-    line('Public beaches', fmt(s.beaches)) +
-    line('Home land value', s.conditions.landValue + '/100') +
-    line('Air pollution at homes', s.conditions.pollution + '/100') +
-    line('Overpasses', fmt(s.overpasses)) +
-    line('Road congestion', s.traffic + '%') +
-    line('Peak-hour trips', fmt(s.peakTrips)) +
-    line('Congested segments', fmt(s.hotspots)) +
-    line('Daily riders', fmt(s.riders)) +
-    line('Peak car trips avoided by rail', fmt(Math.round(s.railCommuters ?? 0))) +
-    line('Express · elevated rails', `${fmt(s.fastTrack)} · ${fmt(s.elevatedRails)}`) +
-    line('Civic buildings', fmt(s.civicCount)) +
-    line('Connected stops', fmt(s.activeStops)) +
-    line('Residents · Jobs', `${fmt(s.pop)} · ${fmt(s.jobs)}`) +
-    line(
-      'Wind · Coal · Nuclear',
-      `${fmt(s.turbines)} · ${fmt(s.coalPlants)} · ${fmt(s.nuclearPlants)}`,
+    card(
+      'People',
+      line('Residents', fmt(s.pop)) +
+        line('Jobs', fmt(s.jobs)) +
+        line('Happiness', s.happy + '%') +
+        line('Land value', `${s.conditions.landValue} of 100`) +
+        line('Air quality', `${100 - s.conditions.pollution} of 100`),
     ) +
-    line('Electricity', `${fmt(s.pop)} / ${fmt(s.power)}`) +
-    bar(s.pop, s.power) +
-    line('Water', `${fmt(s.pop)} / ${fmt(s.water)}`) +
-    bar(s.pop, s.water) +
-    (Math.min(s.power, s.water) < s.pop
-      ? '<p class="warning">Growth paused. Power or water capacity is too low.</p><button data-open="growth" class="row">Resolve growth →</button>'
-      : '')
+    card(
+      'Getting around',
+      line('Road traffic', s.traffic + '% full') +
+        line('Trips at rush hour', fmt(s.peakTrips)) +
+        line('Transit riders', `${fmt(s.riders)} a day`) +
+        line('Working stops', fmt(s.activeStops)) +
+        (s.regional.links.length
+          ? line('Arriving from other cities', fmt(s.regional.inbound)) +
+            line('Leaving for other cities', fmt(s.regional.outbound)) +
+            line('Rail passengers', fmt(s.regional.rail)) +
+            line('Freight units', fmt(s.regional.freight))
+          : ''),
+    )
   );
 }
 const symbols: Record<number, IconName> = {
@@ -562,7 +801,7 @@ const symbols: Record<number, IconName> = {
   45: 'PawPrint',
 };
 const shortLabels: Record<number, string> = {
-  1: 'Standard',
+  1: 'Road',
   5: 'Park',
   6: 'Wind',
   7: 'Water',
@@ -575,16 +814,16 @@ const shortLabels: Record<number, string> = {
   16: 'Bus stop',
   17: 'Tracks',
   18: 'Train station',
-  19: 'Subway',
-  20: 'Metro stop',
+  19: 'Subway line',
+  20: 'Subway stop',
   21: 'Coal',
   22: 'Nuclear',
-  25: 'Shipping',
+  25: 'Freight yard',
   26: 'Beach',
   46: 'Elevated',
-  47: '8-lane hwy',
+  47: '8-lane',
   48: 'Pier',
-  36: 'High speed',
+  36: 'Fast rail',
   37: 'Portal',
   40: 'Fire',
   41: 'Police',
@@ -598,5 +837,5 @@ export function toolOption(city: City, k: number, active?: number): string {
   const density = densities[zoneGroup(k)]?.indexOf(k);
   const title = density != null ? ['Low', 'Medium', 'High'][density] : shortLabels[k] || t.name;
   const sym = density != null ? densityIcons[density] : symbols[k];
-  return `<button class="choice" data-tool="${k}" aria-pressed="${active === k}" ${locked ? 'aria-disabled="true"' : ''} title="${t.description}">${icon(locked ? 'Lock' : sym, 16)}<span>${title}<small>${locked ? fmt(t.unlock) + ' people' : cash(t.cost)}</small></span></button>`;
+  return `<button class="choice" data-tool="${k}" aria-pressed="${active === k}" ${locked ? 'aria-disabled="true"' : ''} title="${t.description}">${icon(locked ? 'Lock' : sym, 16)}<span>${title}<small>${locked ? `At ${fmt(t.unlock)} people` : cash(t.cost)}</small></span></button>`;
 }

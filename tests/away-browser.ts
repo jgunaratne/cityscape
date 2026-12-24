@@ -100,6 +100,7 @@ try {
     page.setDefaultTimeout(15000);
     await page.goto('http://127.0.0.1:4196/');
     await page.waitForSelector('#settings');
+    if (await page.isVisible('#welcome')) await page.click('#welcome [value="skip"]');
     return page;
   }
   const page = await visit();

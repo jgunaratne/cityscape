@@ -1,0 +1,508 @@
+/* Panels, the welcome screen and the tour. Loaded after style.css. */
+:root {
+  --card: #101e35;
+  --line: rgba(190, 217, 255, 0.12);
+  --radius: 16px;
+  --loss: #ff8a7a;
+  --warning: #ffccaa;
+  font-weight: 650;
+}
+small {
+  font-weight: 600;
+}
+b,
+.identity b,
+.demand b,
+.primary,
+#panel h2 {
+  font-weight: 800;
+}
+@media (min-width: 821px) {
+  #panel {
+    width: 360px;
+  }
+}
+#panel {
+  padding: 16px;
+}
+#panel h2 {
+  margin-bottom: 14px;
+}
+#panel h2 button,
+#tour h2 button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: -6px -6px -6px 8px;
+}
+#panel p {
+  margin: 0 0 14px;
+  font-weight: 500;
+}
+#panel .group + p,
+#panel .card + p {
+  margin-top: 14px;
+}
+#panel p.center {
+  text-align: center;
+  font-size: 13px;
+}
+#panel p.warning {
+  color: var(--warning);
+}
+#panel .group {
+  margin: 18px 0 0;
+}
+#panel h2 + .group,
+#panel h2 + form .group:first-child {
+  margin-top: 0;
+}
+#panel h3 {
+  margin: 0 0 8px 4px;
+  color: var(--pale);
+  font-size: 14px;
+  font-weight: 750;
+}
+#panel .card {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--card);
+}
+#panel .card p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+#panel .card.spaced {
+  display: grid;
+  gap: 12px;
+  padding-block: 12px;
+}
+#panel .card.spaced .line {
+  min-height: 24px;
+}
+#panel .card.spaced .track {
+  margin: 4px 0;
+}
+#panel .line {
+  min-height: 36px;
+}
+#panel .line b,
+#panel .line label {
+  font-weight: 700;
+}
+#panel .line small {
+  margin-top: 2px;
+}
+#panel .line select {
+  width: auto;
+  max-width: 60%;
+  margin: 4px 0;
+}
+#panel .line input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+#panel .line .inline {
+  margin: 0;
+}
+#panel .line .inline button {
+  width: 44px;
+  height: 44px;
+  background: #ffffff12;
+  color: white;
+}
+#panel .line.total {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+#panel .line.total:first-child {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+#panel .line.total b {
+  color: var(--green);
+}
+#panel .line.total.loss b {
+  color: var(--loss);
+}
+/* A list of actions that share one background. */
+#panel .card.menu {
+  padding: 0;
+  overflow: hidden;
+}
+#panel .card.menu .row {
+  margin: 0;
+  min-height: 52px;
+  padding: 10px 14px;
+  gap: 12px;
+  border-radius: 0;
+  background: none;
+  font-weight: 650;
+}
+#panel .card.menu .row + .row {
+  border-top: 1px solid var(--line);
+}
+#panel .card.menu .row:hover {
+  background: #ffffff12;
+}
+#panel .card.menu .row:focus-visible {
+  outline-offset: -3px;
+}
+#panel .card.menu .row > span {
+  flex: 1;
+  min-width: 0;
+}
+#panel .card.menu .row > svg:first-child {
+  color: var(--gold);
+}
+#panel .card.menu .row > svg:last-child:not(:first-child) {
+  color: var(--pale);
+}
+#panel .card.menu .row > b {
+  color: var(--gold);
+}
+#panel .primary,
+#panel .secondary,
+#tour .primary,
+#welcome .primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+#panel .primary {
+  margin: 14px 0 10px;
+}
+#panel .secondary {
+  margin: 10px 0 6px;
+  background: #ffffff12;
+}
+#panel .secondary.danger {
+  margin-top: 18px;
+  color: var(--loss);
+}
+#panel .report-tabs {
+  background: var(--card);
+}
+#panel .report-tabs button {
+  min-height: 44px;
+  font-weight: 700;
+}
+#panel .report-tabs [aria-current] {
+  background: #ffffff2e;
+  color: white;
+}
+#panel .policy:last-of-type {
+  border-bottom: 0;
+}
+#panel .policy label {
+  font-weight: 650;
+}
+#panel .audio-controls .icon {
+  width: 44px;
+  height: 44px;
+}
+#panel #trackName {
+  font-size: 14px;
+  font-weight: 700;
+}
+#panel #musicPercent {
+  width: auto;
+}
+#panel .layer-grid {
+  gap: 8px;
+}
+#panel .layer-grid .row,
+#panel #places .row {
+  min-height: 48px;
+  padding: 8px 12px;
+  justify-content: space-between;
+  text-align: left;
+  background: #ffffff12;
+}
+#panel .layer-grid .row[aria-pressed='true'] {
+  color: white;
+  background: #ffcf5733;
+}
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px 12px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 4px;
+}
+#metroKey .legend {
+  display: flex;
+  margin: 0;
+  gap: 12px;
+}
+#metroKey b {
+  color: white;
+}
+#metroKey button {
+  min-height: 36px;
+}
+.tips {
+  margin: 4px 0;
+  padding: 0 0 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.tips li {
+  padding: 4px 0 4px 2px;
+}
+.tips li::marker {
+  color: var(--gold);
+}
+#panel details.card {
+  margin-top: 18px;
+}
+#panel details summary {
+  min-height: 36px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+#panel .milestone {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 14px;
+  color: var(--pale);
+}
+#panel .milestone span {
+  flex: 1;
+}
+#panel .milestone b {
+  color: white;
+  font-size: 15px;
+}
+#panel .milestone small {
+  margin-top: 3px;
+}
+#panel .milestone .track {
+  margin: 10px 0 4px;
+  --meter: var(--gold);
+}
+#panel .milestone.won > svg {
+  color: var(--green);
+}
+#panel .milestone.next > svg {
+  color: var(--gold);
+}
+#panel .lot-status {
+  color: var(--green);
+  font-weight: 700;
+}
+#panel .lot-status.waiting {
+  color: var(--warning);
+}
+.choice small {
+  font-size: 12px;
+}
+.choice[aria-disabled='true'] small {
+  color: var(--pale);
+}
+.demand {
+  width: 184px;
+}
+.demand .meter {
+  color: var(--pale);
+  font-weight: 650;
+}
+.demand .meter > span:first-child {
+  width: 52px;
+  text-align: left;
+}
+/* Shortcuts only help people who have a keyboard. */
+@media not all and (any-pointer: fine) {
+  #panel .group:has(> .keys),
+  #panel details.keys {
+    display: none;
+  }
+}
+
+/* Welcome */
+#welcome {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--stroke);
+  border-radius: 20px;
+  background: var(--surface);
+  color: white;
+  text-align: center;
+}
+#welcome::backdrop {
+  background: #0009;
+}
+#welcome h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 800;
+  outline: none;
+}
+#welcome p {
+  margin: 0 0 20px;
+  color: var(--pale);
+  font-weight: 500;
+}
+#welcome .primary {
+  background: var(--gold);
+  color: var(--navy);
+}
+#welcome .primary small {
+  color: inherit;
+}
+#welcome .row {
+  margin-top: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  justify-content: flex-start;
+}
+#welcome .row svg {
+  color: var(--gold);
+}
+
+/* Tour */
+#tour {
+  top: calc(var(--inset) + 84px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, calc(100vw - 2 * var(--inset)));
+  padding: 14px 16px;
+  z-index: 4;
+}
+#tour h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+#tour h2 button {
+  margin-left: auto;
+}
+#tour h2 i {
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 12px;
+  font-style: normal;
+}
+#tour p {
+  margin: 0;
+  color: var(--pale);
+  font-weight: 500;
+  line-height: 1.4;
+}
+#tour .tour-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#tour .tour-row span {
+  flex: 1;
+  color: var(--gold);
+  font-size: 13px;
+}
+#tour .primary {
+  background: var(--gold);
+  color: var(--navy);
+}
+#tour > .primary {
+  margin-top: 12px;
+}
+#tour .tour-row .primary {
+  width: auto;
+  min-height: 44px;
+}
+#tourSkip {
+  min-width: 56px;
+  min-height: 44px;
+  color: var(--pale);
+}
+#hud:has(#tour:not([hidden])) #metroKey {
+  display: none;
+}
+@media (max-width: 1100px) {
+  /* The panel needs the room. The tour comes back when it closes. */
+  #hud:has(#panel:not([hidden])) #tour {
+    display: none;
+  }
+}
+@media (max-width: 820px), (max-height: 640px) {
+  #tour {
+    padding: 10px 12px;
+  }
+}
+/* Below the second row of the header, and beside the city tools. */
+@media (max-width: 820px) and (min-height: 601px) {
+  #tour {
+    top: calc(var(--inset) + 110px);
+  }
+}
+@media (max-width: 600px) {
+  #tour {
+    left: calc(var(--inset) + 54px);
+    right: var(--inset);
+    width: auto;
+    transform: none;
+  }
+}
+/* Short screens can't fit both the tour and the tool in use. */
+@media (max-height: 600px) {
+  #hud:has(#brush:not([hidden])) #tour {
+    display: none;
+  }
+  #tour {
+    top: calc(var(--inset) + 104px);
+  }
+}
+/* The dock takes two rows here. */
+@media (min-width: 601px) and (max-width: 760px) and (min-height: 601px) {
+  #panel {
+    max-height: calc(100dvh - 290px);
+  }
+}
+/* Keep every road type on one row. */
+@media (max-width: 600px) {
+  #brush:has(.path-mode):not(.services) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #brush:has(.path-mode):not(.services) .choice {
+    font-size: 11px;
+  }
+  #brush:has(.path-mode):not(.services) .path-mode {
+    grid-column: 1/5;
+  }
+  #brush:has(.path-mode):not(.services) #undo {
+    grid-column: 5;
+  }
+  #brush:has(.path-mode):not(.services) #cancel {
+    grid-column: 6;
+  }
+}

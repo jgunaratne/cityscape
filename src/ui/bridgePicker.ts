@@ -17,7 +17,7 @@ function bridgeIcon(style: number): string {
   return `<svg aria-hidden="true" viewBox="0 0 96 44" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path stroke="#69c9ff" stroke-dasharray="7 6" d="M4 37h88"/><path stroke="${color}" d="${path}"/></svg>`;
 }
 export function bridgeButton(style: number): string {
-  return `<button id="bridgePicker" aria-label="Bridge style: ${BRIDGE_STYLES[style]}" aria-haspopup="dialog">${bridgeIcon(style)}<span>Bridge · ${BRIDGE_STYLES[style]}</span><span aria-hidden="true">▾</span></button>`;
+  return `<button id="bridgePicker" aria-label="Bridge style: ${BRIDGE_STYLES[style]}" aria-haspopup="dialog">${bridgeIcon(style)}<span>Bridge: ${BRIDGE_STYLES[style]}</span><span aria-hidden="true">▾</span></button>`;
 }
 export function bridgePanel(selected: number): [string, string] {
   return [
